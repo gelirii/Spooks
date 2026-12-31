@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#091821" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta
+      name="description"
+      content="A shortwave rescue mystery. Tune a radio, chart bearings and bring nine people home off the North Sea in 1986."
+    />
+    <title>Dead Air · Station 04</title>
+    <link rel="icon" href="./station.svg" type="image/svg+xml" />
+    <link rel="preload" as="font" type="font/woff" crossorigin href="./fonts/bebas-neue.woff" />
+    <link rel="stylesheet" href="./style.css" />
+    <script defer src="./sea.js"></script>
+    <script defer src="./audio.js"></script>
+    <script defer src="./watch.js"></script>
+    <script defer src="./chart.js"></script>
+    <script defer src="./console.js"></script>
+  </head>
+  <body>
+    <div id="scene" aria-hidden="true"><canvas id="land"></canvas><canvas id="weather"></canvas></div>
+    <div id="start">
+      <div class="mast"><span data-icon="tower"></span> STATION 04</div>
+      <div class="splash">
+        <div class="kicker">NORTH SEA <b></b> OCTOBER 1986</div>
+        <h1 aria-label="Dead Air">
+          <svg aria-hidden="true" viewBox="0 0 440 121" width="440" height="121">
+            <defs>
+              <filter id="wear" color-interpolation-filters="sRGB">
+                <feTurbulence
+                  type="fractalNoise"
+                  baseFrequency=".385 .56"
+                  numOctaves="3"
+                  seed="3"
+                  result="grain"
+                />
+                <feColorMatrix
+                  in="grain"
+                  type="matrix"
+                  values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -5 -1 0 0 4.6"
+                  result="cut"
+                />
+                <feComposite in="SourceGraphic" in2="cut" operator="in" />
+              </filter>
+            </defs>
+            <text
+              x="2"
+              y="115"
+              fill="#fff0ce"
+              font-size="156"
+              textLength="436"
+              lengthAdjust="spacingAndGlyphs"
+              filter="url(#wear)"
+            >
+              DEAD AIR
+            </text>
+          </svg>
+        </h1>
+        <div class="pulse">
+          <i></i
+          ><svg viewBox="0 0 144 32" aria-hidden="true">
+            <path
+              d="M0 16H14l3-2 2 4 2-2h8l3-4 2 8 2-4h7l2-7 3 15 2-8h4l3-12 4 24 3-19 2 11 2-4h2l3-15 3 30 3-19 2 9 3-5h4l2-9 3 18 3-13 2 4h5l2-5 2 10 3-5h7l2-2 2 4 3-2h20"
+            /></svg
+          ><i></i>
+        </div>
+        <div class="startKeys">
+          <button class="primary" id="startBtn" data-action="start">
+            <span data-icon="play"></span><span id="startLabel">Start watch</span>
+          </button>
+          <button class="outlined" data-action="guide">
+            <span data-icon="guide"></span>Operator’s guide
+          </button>
+          <button class="textBtn" id="newBtn" data-action="new" hidden>Start a new watch</button>
+        </div>
+      </div>
+      <span class="phones"><span data-icon="phones"></span>Headphones recommended</span>
+    </div>
+    <div class="tools" id="tools">
+      <button class="iconBtn" data-action="guide" id="help" aria-label="Operator’s guide" hidden>
+        <span data-icon="help"></span>
+      </button>
+      <button class="iconBtn" id="sound" aria-label="Mute sound" data-action="sound">
+        <span data-icon="audio"></span>
+      </button>
+      <button class="iconBtn" data-action="pause" id="pause" aria-label="Pause and options" hidden>
+        <span data-icon="pause"></span>
+      </button>
+    </div>
+    <main id="game" hidden>
+      <header>
+        <span class="brand"><span data-icon="tower"></span> DEAD AIR</span
+        ><span id="station">STATION 04</span>
+      </header>
+      <div class="deck">
+        <div class="rack">
+          <div class="stats" id="stats"></div>
+          <section class="objective" id="objective"></section>
+          <section id="panel">
+            <div id="receiver">
+              <div class="display">
+                <div class="readout">
+                  <div class="freq"><span id="freq"></span> <small>kHz</small></div>
+                  <div class="level">
+                    <div id="signal"></div>
+                    <div id="bars"></div>
+                  </div>
+                </div>
+                <canvas
+                  id="spectrum"
+                  role="slider"
+                  aria-label="Frequency in kilohertz"
+                  tabindex="0"
+                  aria-valuemin="3000"
+                  aria-valuemax="4000"
+                ></canvas>
+              </div>
+              <div class="knobLabels">
+                <span>Fine tune</span><span>RF gain <b id="db"></b></span>
+              </div>
+              <div class="controls">
+                <div class="tuner">
+                  <button aria-label="Down 5 kHz" data-step="-5">−</button>
+                  <div
+                    id="roller"
+                    role="slider"
+                    tabindex="0"
+                    aria-label="Fine tune in kilohertz"
+                    aria-valuemin="3000"
+                    aria-valuemax="4000"
+                  >
+                    <i></i>
+                  </div>
+                  <button aria-label="Up 5 kHz" data-step="5">+</button>
+                </div>
+                <div class="gain">
+                  <input
+                    type="range"
+                    aria-label="RF gain"
+                    id="gain"
+                    min="0"
+                    max="100"
+                    value="50"
+                    step="1"
+                  />
+                </div>
+              </div>
+              <div id="prompt" aria-live="polite"></div>
+              <div id="mainAction"></div>
+            </div>
+            <div id="chart" hidden></div>
+            <div id="log" hidden></div>
+          </section>
+        </div>
+        <nav aria-label="Workstation">
+          <button data-view="receiver"><span data-icon="radio"></span>Radio</button>
+          <button data-view="chart"><span data-icon="map"></span>Chart</button>
+          <button data-view="log"><span data-icon="book"></span>Log <span id="count"></span></button>
+        </nav>
+      </div>
+    </main>
+    <dialog id="dialog" aria-labelledby="modalTitle"><div id="modal"></div></dialog>
+    <div id="toast" role="status" hidden></div>
+    <noscript>This game needs JavaScript to run.</noscript>
+  </body>
+</html>
