@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <title>The God of Small Coincidences</title>
+    <meta
+      name="description"
+      content="A tiny god game about an archipelago, a very patient god and the wild conclusions of mortals."
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#141935" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="icon" href="eye.svg" />
+    <link rel="stylesheet" href="game.css" />
+    <script defer src="world.js"></script>
+    <script defer src="faith.js"></script>
+    <script defer src="art.js"></script>
+    <script defer src="atlas.js"></script>
+    <script defer src="game.js"></script>
+  </head>
+  <body>
+    <main id="title">
+      <canvas id="sky" aria-hidden="true"></canvas>
+      <div id="sparkles" aria-hidden="true"></div>
+      <div class="identity">
+        <svg class="crest" viewBox="0 0 160 108" aria-hidden="true">
+          <g stroke="currentColor" stroke-width="1.8" fill="none">
+            <path
+              d="M80 2v21m0 62v21M9 54h19m104 0h19M27 20l16 11m74 46 16 11M27 88l16-11m74-46 16-11M53 9l10 17m34 56 10 17M53 99l10-17m34-56 10-17"
+            />
+            <path
+              d="M43 15l4 4m35-5h-4m35 5 4-4M25 41l-6-2m122 30-6-2m0-26 6-2M19 69l6-2M43 93l4-4m66 0 4 4M68 11l1 6m22 74 1 6M92 11l-1 6M69 91l-1 6"
+              opacity=".8"
+            />
+            <path d="M33 54Q80 6 127 54Q80 102 33 54Z" stroke-width="3" />
+            <path d="M39 54Q80 15 121 54Q80 93 39 54Z" opacity=".53" />
+            <circle cx="80" cy="54" r="17" stroke-width="3" />
+          </g>
+          <path
+            d="M80 40l3 10 8 4-8 4-3 10-3-10-8-4 8-4zM4 48l1 5 4 1-4 1-1 5-1-5-3-1 3-1zm152 0 1 5 3 1-3 1-1 5-1-5-4-1 4-1z"
+            fill="currentColor"
+          />
+        </svg>
+        <h1><em>The God of</em><span>Small Coincidences</span></h1>
+      </div>
+      <div class="title-actions">
+        <button id="begin" class="primary large" data-do="begin">Begin a world</button>
+        <div id="resumeInfo" hidden></div>
+        <div class="links">
+          <button data-do="guide" data-icon="book">How to play</button
+          ><button id="startOver" data-do="restart" hidden>New world</button>
+        </div>
+      </div>
+    </main>
+    <main id="play" hidden>
+      <canvas
+        id="map"
+        aria-label="The islands. Drag to pan, pinch to zoom, or tap land to visit."
+      ></canvas>
+      <header id="hud">
+        <div class="bar">
+          <button data-do="menu" aria-label="Game menu" class="icon" data-icon="menu"></button>
+          <button data-do="time" class="date">
+            <i id="moon"></i><span><b id="year"></b><small id="date"></small></span>
+          </button>
+          <button data-do="overview" class="residents" aria-label="Civilisation">
+            <i data-icon="people"></i><span id="pop"></span>
+          </button>
+          <button data-do="time" id="speed"></button>
+          <button data-do="pause" id="pause" class="icon"></button>
+        </div>
+        <div class="below">
+          <button data-do="isle" id="isle"></button>
+          <button data-do="energy" class="energy">
+            <i data-icon="spark"></i><span id="value"></span
+            ><span class="meter"><span id="fill"></span></span>
+          </button>
+        </div>
+      </header>
+      <div id="tools">
+        <button data-do="in" data-icon="plus" aria-label="Zoom in"></button>
+        <button data-do="reset" data-icon="map" aria-label="See all islands"></button>
+        <button data-do="out" data-icon="minus" aria-label="Zoom out"></button>
+      </div>
+      <div id="bottom">
+        <button data-do="news" id="ticker"></button>
+        <div class="bar" id="dock">
+          <button data-do="powers" data-arg="0" data-icon="weather">Weather</button>
+          <button data-do="powers" data-arg="1" data-icon="rock">Geology</button>
+          <button data-do="powers" data-arg="2" data-icon="mind">Mind</button>
+          <button data-do="powers" data-arg="3" data-icon="luck">Fortune</button>
+          <button data-do="beliefs" data-icon="book">Beliefs</button>
+          <button data-do="history" data-icon="scroll">History</button>
+        </div>
+        <div id="aim" class="bar" hidden></div>
+      </div>
+      <div id="toast" role="status" hidden></div>
+    </main>
+    <dialog id="sheet" aria-labelledby="heading">
+      <header>
+        <button id="back" data-do="back" class="icon" aria-label="Go back" data-icon="back"></button>
+        <h2 id="heading"></h2>
+        <button class="icon" data-do="close" data-icon="close" aria-label="Close"></button>
+      </header>
+      <section id="content"></section>
+    </dialog>
+  </body>
+</html>
