@@ -26,6 +26,14 @@ function audit(s) {
     }
     assert(Number.isInteger(i.pop) && i.pop >= 32);
     for (const a of W.animals) assert(i.animals[a] >= 0);
+    for (const g of Faith.traditions.list(i)) {
+      assert(g.rows.length > 1);
+      const total = g.parts.reduce((n, p) => n + p.pct, 0);
+      assert(total <= 100 && total >= g.pct);
+      if (g.kind !== 'hunt') assert.equal(total, g.pct);
+      for (const v of g.rows) assert.equal(Faith.traditions.following(i, v.c), v.pct);
+      if (g.t.law) assert.equal(s.events[g.t.law - 1].isle, i.id);
+    }
     for (const c of i.customs) {
       assert(c.share > 0 && c.share <= 100);
       assert.equal(s.events[c.root - 1].type, 'belief');
@@ -273,6 +281,136 @@ function audit(s) {
   const c = get(s, 'answer-moon-4');
   assert(c);
   assert(s.events[c.root - 1].parents.includes(get(s, 'moon-4').latest));
+}
+// In this world rain followed by wind and the pairing of a spring with
+// wonder give rise to the two blue wedding customs through ordinary play.
+{
+  const s = W.create(109),
+    i = s.isles[0],
+    T = Faith.traditions;
+  for (const p of ['rain', 'wind', 'spring', 'awe']) perform(s, p);
+  for (const a of W.animals) perform(s, 'bolt', a);
+  assert(!T.list(i).length, 'rumours do not count as practices');
+  go(s, 7);
+  assert.equal(T.list(i).length, 2);
+  assert(i.customs.every((c) => !c.rule.includes('must oversee it')));
+  const anchors = i.customs.map((c) => c.root);
+  // Recreate an older browser save, which stored only prose and separate
+  // percentages. A history entry must never change during the upgrade.
+  for (const c of i.customs) {
+    if (c.form?.kind === 'wedding') c.share = c.form.item === 'a smooth stone' ? 57 : 35;
+    if (c.form?.kind === 'hunt') c.share = { hare: 33, deer: 34, fox: 52 }[c.form.animal];
+    if (c.key.startsWith('sign-')) c.rule += ' The youngest of each household goes first.';
+    delete c.form;
+    delete c.anchor;
+  }
+  delete i.traditions;
+  const legacy = JSON.stringify(s),
+    history = JSON.stringify(s.events);
+  W.restore(s);
+  assert.equal(JSON.stringify(s.events), history);
+  assert.deepEqual(
+    i.customs.map((c) => c.root),
+    anchors,
+  );
+  assert(i.customs.every((c) => !c.rule.includes('youngest')));
+  const groups = () => Object.fromEntries(T.list(i).map((g) => [g.kind, g]));
+  const { wedding, hunt } = groups();
+  assert.equal(wedding.pct, 92);
+  assert(wedding.rule.includes('wears blue'));
+  assert.deepEqual(wedding.parts, [
+    { label: 'Smooth stone', pct: 57 },
+    { label: 'Clay cup', pct: 35 },
+  ]);
+  assert.deepEqual(
+    hunt.parts.map((v) => v.pct),
+    [33, 1, 18],
+  );
+  assert.deepEqual(
+    hunt.rows.map((v) => v.pct),
+    [33, 34, 52],
+  );
+  assert.equal(hunt.pct, 33);
+  assert.equal(T.list(s.isles[1]).length, 0);
+  const before = Faith.practice(s, i, W.dayOf(s));
+  assert.deepEqual(before.protectedShare, { fox: 0.52, deer: 0.34, hare: 0.33 });
+  assert.equal(before.vegetarian, 0);
+  go(s, 360);
+  // Two wedding variants and three species taboos count as two rites.
+  assert.equal(i.rites, anchors.length - 3);
+  go(s, 360);
+  assert(!groups().hunt.t.law);
+  const restart = W.restore(JSON.parse(JSON.stringify(s)));
+  go(s, 360);
+  go(restart, 360);
+  assert.deepEqual(s, restart);
+  for (const { t, rows } of T.list(i)) {
+    const law = s.events[t.law - 1];
+    assert.equal(law.type, 'law');
+    assert(rows.every((v) => law.parents.includes(v.c.latest)));
+  }
+  assert(Faith.practice(s, i, W.dayOf(s)).vegetarian > 0.25);
+  go(s, 120 * 360);
+  assert(groups().wedding.pct <= 100);
+  assert(groups().wedding.rows.every((v) => v.pct > 10));
+  assert.equal(s.events.filter((e) => e.isle === 0 && e.tradition === 'wedding').length, 1);
+  audit(s);
+
+  const abundant = JSON.parse(legacy),
+    j = abundant.isles[0];
+  for (const c of j.customs) if (c.rule.startsWith('Each marriage')) c.share = 86;
+  W.restore(abundant);
+  const fixed = T.list(j).find((g) => g.kind === 'wedding');
+  assert.equal(fixed.pct, 100);
+  assert.deepEqual(
+    fixed.rows.map((v) => v.pct),
+    [50, 50],
+  );
+  assert(fixed.rows.every((v) => v.c.formerShare === 86));
+  const again = W.restore(JSON.parse(JSON.stringify(abundant)));
+  assert.deepEqual(again, abundant);
+  audit(abundant);
+}
+{
+  const s = W.create(44),
+    i = s.isles[0],
+    T = Faith.traditions;
+  perform(s, 'bolt', 'fox');
+  go(s, 5);
+  assert.equal(T.list(i).length, 0);
+  perform(s, 'rain', 'deer');
+  go(s, 4 * 360);
+  const previous = i.traditions.hunt.law;
+  assert(previous);
+  assert.equal(Faith.practice(s, i, W.dayOf(s)).vegetarian, 0);
+  perform(s, 'rain', 'hare');
+  go(s, 2);
+  assert(!i.traditions.hunt.law);
+  go(s, 3 * 360);
+  assert(s.events[i.traditions.hunt.law - 1].parents.includes(previous));
+  assert(Faith.practice(s, i, W.dayOf(s)).vegetarian > 0);
+  audit(s);
+}
+{
+  // Equal alternatives should not crowd the oldest traditions off the map.
+  const i = { customs: [] };
+  const T = Faith.traditions;
+  for (let j = 0; j < 25; j++) {
+    i.customs.push({
+      stage: 1,
+      share: 40,
+      root: j + 1,
+      latest: j + 1,
+      form: { kind: 'wedding', colour: 'blue', item: 'object ' + j },
+    });
+    T.register(i);
+  }
+  const g = T.list(i)[0];
+  assert.equal(g.pct, 100);
+  assert(g.rows.every((v) => v.pct === 4));
+  T.reinforce(i, i.customs[0], 13);
+  assert(i.customs[0].share > i.customs[1].share);
+  assert.equal(T.list(i)[0].pct, 100);
 }
 let earliest = Infinity,
   latest = 0,

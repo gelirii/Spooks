@@ -222,6 +222,7 @@ const World = (() => {
         face: null,
         forms: {},
         customs: [],
+        traditions: {},
         witness: [],
         founder: 0,
         revelations: 0,
@@ -251,6 +252,7 @@ const World = (() => {
     for (const i of s.isles) {
       i.fx ??= {};
       i.nextChange ??= null;
+      Faith.traditions.restore(i);
     }
     return s;
   }
@@ -921,7 +923,11 @@ const World = (() => {
   }
   function month(s, i, d) {
     // Local customs consume food, alter animal protection or favour learning.
-    const { offer, care, research, sanctuary, violence } = Faith.practice(s, i, d);
+    const { offer, care, research, sanctuary, protectedShare, vegetarian, violence } = Faith.practice(
+      s,
+      i,
+      d,
+    );
     const fx = i.fx;
     const climate = Math.sin((2 * Math.PI * (d - 19)) / 360);
     const shake = random(s) * 2 - 1,
@@ -969,12 +975,16 @@ const World = (() => {
       (fx.blight ? 37 : 0) -
       (fx.fog ? 6 : 0) -
       (fx.drought ? 20 : 0);
+    // Plant-based households use good harvests efficiently, but cannot
+    // fall back on the hunt during blight or drought.
+    const plantYield = vegetarian * clamp((i.water - 45) * 0.2 + i.soil * 0.45 + harvest * 0.65, -20, 12);
     const yieldFood = clamp(
       51 +
         i.wood * 0.23 +
         i.water * 0.26 +
         climate * 9 +
         harvest +
+        plantYield +
         care * 0.8 +
         i.soil * 0.6 -
         i.damage * 0.65 -
@@ -1009,6 +1019,7 @@ const World = (() => {
         capacity =
           (a === 'fox' ? 6 : a === 'deer' ? 9 : 13) * (i.wood / 110 + i.water / 250 + 0.08) +
           sanctuary +
+          2 * protectedShare[a] +
           (fx.herds ? 5 : 0);
       if (
         count < capacity &&
@@ -1019,7 +1030,7 @@ const World = (() => {
         i.animals[a]++;
       if (
         (count > capacity || (fx.barren && count > 1)) &&
-        random(s) < (count > 2 ? (fx.barren ? 0.07 : 0.035) : 0.002)
+        random(s) < (count > 2 ? (fx.barren ? 0.07 : 0.035) : 0.002) * (1 - 0.6 * protectedShare[a])
       )
         i.animals[a]--;
     }

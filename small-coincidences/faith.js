@@ -3,6 +3,7 @@
 // can infer motives and obligations, but it cannot alter those facts or its god.
 const Faith = (() => {
   const W = typeof module !== 'undefined' ? require('./world.js') : World;
+  const T = typeof module !== 'undefined' ? require('./traditions.js') : Traditions;
   const { dayOf, pick, record, random, plurals, phases } = W;
   const faces = {
     ice: ['Weaver of Winter', 'a white six-pointed star', 'white', 'ice'],
@@ -88,7 +89,7 @@ const Faith = (() => {
       known = i.customs.find((c) => c.key === key);
     if (known) {
       known.weight = Math.min(maxWeight, known.weight + 1);
-      known.share = Math.min(99, known.share + 13);
+      T.reinforce(i, known, 13);
       if (known.echo === d && !links.some((id) => id === s.lastAct)) return known;
       known.echo = d;
       if (!options.quiet)
@@ -122,6 +123,7 @@ const Faith = (() => {
       born: i.id,
       rites: 0,
     };
+    if (options.form) c.form = { ...options.form };
     i.customs.push(c);
     if (c.cadence.startsWith('moon')) {
       i.moonDays = i.moonDays || {};
@@ -224,23 +226,13 @@ const Faith = (() => {
     }
     if (o.p === 'bolt' && !o.ruin && o.where === 'sea')
       rule = 'Lower a white stone into the sea on the longest night.';
-    const ritual =
-      i.temper === 'order'
-        ? 'The eldest must oversee it.'
-        : i.temper === 'joy'
-          ? 'Children count the turns aloud.'
-          : i.temper === 'fear'
-            ? 'No one may look back.'
-            : i.temper === 'gift'
-              ? 'Visitors take a double turn.'
-              : 'The youngest of each household goes first.';
     return lay(
       s,
       i,
       'sign-' + o.p + (W.powers[o.p].story ? '' : o.ruin ? '-fire' : o.loss ? '-loss' : ''),
       title,
       claim,
-      rule + ' ' + ritual,
+      rule,
       effect,
       [o.id],
       { family, symbol: thing, weight: o.ruin ? 3 : 1 },
@@ -288,7 +280,13 @@ const Faith = (() => {
       'No one may hunt ' + who + '. Carve a ' + part + ' on each grave to guide the soul home.',
       'guard',
       [o.id, basis?.id, i.nameId],
-      { soon: true, weight: 3, family: sign, symbol: 'a carved ' + part },
+      {
+        soon: true,
+        weight: 3,
+        family: sign,
+        symbol: 'a carved ' + part,
+        form: { kind: 'hunt', animal: a },
+      },
     );
     if (fatal) c.summoned = true;
     return c;
@@ -489,11 +487,26 @@ const Faith = (() => {
         now = faces[o.domain],
         spot = place[o.where],
         trinket = pick(s, ritualObjects);
-      const custom = pick(s, [
-        'Wrap ' + trinket + ' in ' + old[2] + ' cloth and carry it backwards around ' + spot + '.',
-        'Place ' + trinket + ' beside ' + spot + '. It must face east before anyone can speak.',
-        'Never let anyone wearing ' + old[2] + ' enter a house with a ' + now[2] + ' door.',
-        'Each marriage needs two witnesses. One wears ' + old[2] + ', the other carries ' + trinket + '.',
+      const colour = old[2],
+        paint = now[2],
+        item = trinket;
+      const [custom, form] = pick(s, [
+        [
+          'Wrap ' + item + ' in ' + colour + ' cloth and carry it backwards around ' + spot + '.',
+          { kind: 'cloth', item, colour, spot },
+        ],
+        [
+          'Place ' + item + ' beside ' + spot + '. It must face east before anyone can speak.',
+          { kind: 'east', item, spot },
+        ],
+        [
+          'Never let anyone wearing ' + colour + ' enter a house with a ' + paint + ' door.',
+          { kind: 'door', colour, paint },
+        ],
+        [
+          'Each marriage needs two witnesses. One wears ' + colour + ', the other carries ' + item + '.',
+          { kind: 'wedding', colour, item },
+        ],
       ]);
       lay(
         s,
@@ -512,7 +525,7 @@ const Faith = (() => {
         custom,
         i.temper === 'fear' ? 'rest' : 'care',
         [prev.id, source],
-        { family: o.domain, symbol: trinket, weight: 2 },
+        { family: o.domain, symbol: trinket, weight: 2, form },
       );
     }
     // Existing offerings can acquire new explanations when the pattern changes.
@@ -566,7 +579,7 @@ const Faith = (() => {
           ' beside the food stores. Anyone who brings another must be fed, even in a lean year.',
         'care',
         [observer.latest, source],
-        { weight: 4, symbol: proof, family: o.domain },
+        { weight: 4, symbol: proof, family: o.domain, form: { kind: 'welcome', item: proof } },
       );
     }
     if (
@@ -597,8 +610,80 @@ const Faith = (() => {
         c.latest = record(s, i, 'rite', c.title + ' becomes custom', c.rule, [c.latest]);
       } else if (c.stage === 0) i.pending = Math.min(i.pending, c.due);
     }
+    T.register(i);
   }
   const phaseDay = [0, 4, 8, 11, 15, 19, 23, 26];
+  function renew(s, i, d) {
+    for (let c of i.customs) {
+      if (!c.stage) continue;
+
+      const swing = (random(s) - 0.45) * 5;
+      if (!T.drift(i, c, swing))
+        c.share = W.clamp(
+          c.share + (c.weight > 1 ? 1.9 : 0.9) + swing - (i.customs.length > 12 ? 1.2 : 0),
+          9,
+          99,
+        );
+      if (c.stage === 1 && d - c.d >= 360 * (20 + (c.root % 12))) {
+        c.stage = 2;
+        if (!T.part(i, c)) c.share = Math.min(99, c.share + 10);
+        const law =
+          c.form?.kind === 'wedding'
+            ? 'This branch now hands down ' + c.form.item + ' from one wedding to the next.'
+            : c.form?.kind === 'hunt'
+              ? 'An injured ' + c.form.animal + ' must be fed and sheltered until it can go free.'
+              : c.effect === 'guard'
+                ? 'The ground around ' + c.symbol + ' must be left wild.'
+                : c.effect === 'toll'
+                  ? 'The council rules that the family may no longer refuse.'
+                  : c.effect === 'study'
+                    ? 'A new guild measures the correct proportions of ' + c.symbol + '.'
+                    : c.effect === 'offer'
+                      ? 'The perfect offering must be presented beside ' + c.symbol + '.'
+                      : [
+                          'The keepers of ' + c.symbol + ' must teach the custom to anyone who asks.',
+                          'A carving of ' + c.symbol + ' marks a house where this rite may be performed.',
+                          'Travellers can fulfil the rule by taking ' + c.symbol + ' with them.',
+                          'The village sets aside a place for ' + c.symbol + ' wherever people gather.',
+                          'Those who lost ' + c.symbol + ' may borrow a neighbour’s for the day.',
+                        ][c.root % 5];
+        c.change = law;
+        c.latest = record(
+          s,
+          i,
+          'law',
+          'Canon · ' + c.title,
+          'The first witnesses have grown old. Their children insist on a detail everyone once disagreed about. ' +
+            law,
+          [c.latest],
+        );
+      } else if (c.stage === 2 && d - c.d >= 360 * (77 + (c.root % 26))) {
+        c.stage = 3;
+        c.split = pick(s, [
+          'The shore families insist it must happen after sunset. Inland families insist on dawn.',
+          'The elders insist that ' +
+            c.symbol +
+            ' must never be touched by hand. A rival school says carrying it in a cloth is an insult.',
+          'Some families perform it twice because the oldest copy has the rule written on both sides.',
+          'A minority says the rule applies even to people at sea. Boatbuilders now fit a ceremonial alcove.',
+        ]);
+        c.latest = record(
+          s,
+          i,
+          'law',
+          'A dispute over ' + c.title.toLowerCase(),
+          c.split + ' Both sides insist that you were right.',
+          [c.latest],
+        );
+      }
+    }
+    T.annual(s, i);
+  }
+  function consequence(c) {
+    return c.form?.kind === 'hunt'
+      ? 'Fewer ' + plurals[c.form.animal] + ' are hunted'
+      : meaning[c.effect];
+  }
   function practice(s, i, d) {
     let offer = 0,
       care = 0,
@@ -607,69 +692,22 @@ const Faith = (() => {
       violence = 0;
     const hasClay = i.customs.some((c) => c.key === 'fast' && c.stage > 0);
     const year = d % 360 === 0;
-    for (let c of i.customs) {
+    if (year) renew(s, i, d);
+    const protectedShare = { fox: 0, deer: 0, hare: 0 };
+    const observed = new Set();
+    for (const c of i.customs) {
       if (!c.stage) continue;
-      if (year) {
-        c.share = W.clamp(
-          c.share +
-            (c.weight > 1 ? 1.9 : 0.9) +
-            (random(s) - 0.45) * 5 -
-            (i.customs.length > 12 ? 1.2 : 0),
-          9,
-          99,
-        );
-        if (c.stage === 1 && d - c.d >= 360 * (20 + (c.root % 12))) {
-          c.stage = 2;
-          c.share = Math.min(99, c.share + 10);
-          const law =
-            c.effect === 'guard'
-              ? 'Even a likeness of the animal receives burial rites.'
-              : c.effect === 'toll'
-                ? 'The council rules that the family may no longer refuse.'
-                : c.effect === 'study'
-                  ? 'A new guild measures the correct proportions of ' + c.symbol + '.'
-                  : c.effect === 'offer'
-                    ? 'The perfect offering must be presented beside ' + c.symbol + '.'
-                    : 'A witness holding ' +
-                      c.symbol +
-                      ' is now essential. Marriages without one are disputed.';
-          c.change = law;
-          c.latest = record(
-            s,
-            i,
-            'law',
-            'Canon · ' + c.title,
-            'The first witnesses have grown old. Their children insist on a detail everyone once disagreed about. ' +
-              law,
-            [c.latest],
-          );
-        } else if (c.stage === 2 && d - c.d >= 360 * (77 + (c.root % 26))) {
-          c.stage = 3;
-          c.split = pick(s, [
-            'The shore families insist it must happen after sunset. Inland families insist on dawn.',
-            'The elders insist that ' +
-              c.symbol +
-              ' must never be touched by hand. A rival school says carrying it in a cloth is an insult.',
-            'Some families perform it twice because the oldest copy has the rule written on both sides.',
-            'A minority says the rule applies even to people at sea. Boatbuilders now fit a ceremonial alcove.',
-          ]);
-          c.latest = record(
-            s,
-            i,
-            'law',
-            'A dispute over ' + c.title.toLowerCase(),
-            c.split + ' Both sides insist that you were right.',
-            [c.latest],
-          );
-        }
-      }
       const pull = c.share / 100;
-      if (c.effect === 'guard') sanctuary += pull;
+      if (c.form?.kind === 'hunt') protectedShare[c.form.animal] = pull;
+      else if (c.effect === 'guard') sanctuary += pull;
       if (c.effect === 'study') research += pull;
       if (c.effect === 'care') care += pull;
       const monthly = c.cadence.startsWith('moon');
       if (monthly ? d % 30 !== phaseDay[Number(c.cadence.slice(4))] : !year) continue;
-      i.rites++;
+      // One observance for the island, with each branch keeping its own count.
+      const joint = T.part(i, c);
+      if (!joint || !observed.has(joint)) i.rites++;
+      if (joint) observed.add(joint);
       c.rites++;
       c.lastRite = d;
       if (monthly) i.lastMoon = c.key;
@@ -687,7 +725,7 @@ const Faith = (() => {
           name,
           hasClay && c.effect === 'offer'
             ? 'Clay stands in for food at the ceremony.'
-            : c.rule + ' ' + meaning[c.effect] + '.',
+            : c.rule + ' ' + consequence(c) + '.',
           [c.latest],
         );
       }
@@ -697,6 +735,8 @@ const Faith = (() => {
       care: Math.min(5, care),
       research: Math.min(5, research),
       sanctuary,
+      protectedShare,
+      vegetarian: i.traditions?.hunt?.law ? Math.min(...Object.values(protectedShare)) : 0,
       violence,
     };
   }
@@ -728,7 +768,7 @@ const Faith = (() => {
       [c.latest, i.lastTech, source],
     );
     const shift = pick(s, [
-      'On this island the eldest child leads it instead.',
+      '',
       'Here it is performed facing the sea.',
       'Here the ceremony begins with a day of silence.',
     ]);
@@ -738,13 +778,14 @@ const Faith = (() => {
       c.key,
       c.title,
       c.claim.replaceAll(i.word + ' must', j.word + ' must'),
-      c.rule + ' ' + shift,
+      shift && !j.customs.some((other) => other.rule.endsWith(shift)) ? c.rule + ' ' + shift : c.rule,
       c.effect,
       [id],
       {
         symbol: c.symbol,
         family: c.family,
         cadence: c.cadence,
+        form: c.form,
         weight: c.key.startsWith('local-') ? 1 : Math.max(2, c.weight - 1),
       },
     );
@@ -945,6 +986,19 @@ const Faith = (() => {
     c.latest = record(s, i, 'legacy', c.title + ' · ' + W.eras[i.stage], text, [c.latest, i.lastTech]);
     i.heir = c.root;
   }
-  return { faces, meaning, phaseDay, divinity, witness, ratify, practice, contact, natural, inherit };
+  return {
+    faces,
+    meaning,
+    consequence,
+    traditions: T,
+    phaseDay,
+    divinity,
+    witness,
+    ratify,
+    practice,
+    contact,
+    natural,
+    inherit,
+  };
 })();
 if (typeof module !== 'undefined') module.exports = Faith;

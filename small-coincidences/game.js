@@ -7,6 +7,9 @@
     sheet = $('sheet'),
     content = $('content');
   const icons = {
+    rings:
+      '<circle cx="8.5" cy="13" r="6.5"/><circle cx="15.5" cy="13" r="6.5"/><path d="m11 4 1-2 1 2M5 4l2 1m12-1-2 1"/>',
+    paw: '<g fill="currentColor" stroke="none"><ellipse cx="4" cy="10" rx="2.3" ry="3.1"/><ellipse cx="9" cy="6" rx="2.4" ry="3.4"/><ellipse cx="15" cy="6" rx="2.4" ry="3.4"/><ellipse cx="20" cy="10" rx="2.3" ry="3.1"/><path d="M12 10c-3 0-8 6-8 9 0 5 6 1 8 1s8 4 8-1c0-3-5-9-8-9Z"/></g>',
     life: '<path d="M3 21C6 13 13 7 19 6M6 17C2 3 16 5 21 2c-1 10-2 18-15 15Z" fill="currentColor" fill-opacity=".19"/><path d="M10 13h5m-3-3V7"/>',
     repeat: '<path d="M4 10a8 8 0 1 1 2 8M4 4v6h6"/>',
     weatherDetail: '<path d="M3 6h12m3 0h3M3 12h5m3 0h10M3 18h10m3 0h5M15 4v4m-7 2v4m5 2v4"/>',
@@ -716,20 +719,168 @@
       civName(s.isles[e.isle]) + ' · ' + W.date(e.d) + ' · ' + typeName[e.type],
     );
   }
-  function cEntry(c) {
-    const pct = Math.round(c.share);
+  const T = F.traditions;
+  const traditionId = (i, key) => i.id + '~' + key;
+  const percentage = (pct) => (pct ? pct + '%' : '&lt;1%');
+  function ribbon(g, compact) {
+    const parts = g.parts,
+      colours = ['#80dfc6', '#f6ca7f', '#bca4fa', '#87c7ff', '#fb9a92', '#a2d184'];
+    const paint = (k) => colours[k % colours.length];
+    const bar = parts
+      .map((part, k) => '<i style="width:' + part.pct + '%;background:' + paint(k) + '"></i>')
+      .join('');
+    const limit = compact ? 3 : parts.length;
+    const legend = parts
+      .slice(0, limit)
+      .map(
+        (part, k) =>
+          '<span><b style="color:' +
+          paint(k) +
+          '">' +
+          percentage(part.pct) +
+          '</b> ' +
+          escape(part.label) +
+          '</span>',
+      )
+      .join('');
+    return (
+      '<span class="shareBar" aria-hidden="true">' +
+      bar +
+      '</span><span class="shareLabels">' +
+      legend +
+      (parts.length > limit ? '<span>+' + (parts.length - limit) + ' more</span>' : '') +
+      '</span>'
+    );
+  }
+  function jointCard(i, g, detail = false) {
+    const pic = g.kind === 'wedding' ? 'rings' : g.kind === 'hunt' ? 'paw' : 'book';
+    let main =
+      '<span class="sharedTitle">' +
+      icon(pic) +
+      '<span>' +
+      escape(g.title) +
+      '</span><b>' +
+      g.pct +
+      '%</b>' +
+      (detail ? '' : icon('next')) +
+      '</span>' +
+      '<span class="sharedRule">' +
+      escape(g.rule) +
+      (g.extra ? ' ' + escape(g.extra) : '') +
+      '</span>' +
+      ribbon(g, !detail);
+    if (detail) return '<div class="shared">' + main + '</div>';
+    if (g.t.law)
+      main +=
+        '<span class="jointSince">' +
+        icon('scroll') +
+        ' Established in year ' +
+        year(event(g.t.law).d) +
+        '</span>';
+    return btn('tradition', main, traditionId(i, g.kind), 'shared');
+  }
+  function traditionDetails(arg) {
+    const [n, kind] = arg.split('~'),
+      i = s.isles[+n];
+    const g = T.list(i).find((v) => v.kind === kind);
+    const t = g.t;
+    const note =
+      kind === 'hunt'
+        ? 'The groups above each count a person once. The totals below include everyone who spares that animal.'
+        : 'Each household follows one version. The percentages are shares of the whole island.';
+    const established = t.law
+      ? cap('Shared since year ' + year(event(t.law).d)) +
+        p(escape(g.impact)) +
+        entry(
+          'event',
+          t.law,
+          'How the rule took hold',
+          'Trace the decision back to its sources.',
+          'scroll',
+        )
+      : cap('Taking root · ' + t.years + ' of ' + T.yearsToSettle + ' years') +
+        p(escape(g.impact)) +
+        p(
+          'If at least ' +
+            T.quorum +
+            '% agree for three annual observances in a row, this becomes an established tradition.',
+          'muted',
+        );
+    const branches = g.rows
+      .map(({ c, label, pct }) =>
+        entry(
+          'doctrine',
+          c.root,
+          escape(label),
+          escape(c.title),
+          '',
+          percentage(pct) + ' · ' + stages[c.stage],
+        ),
+      )
+      .join('');
+    return [
+      'Shared custom',
+      cap(civName(i) + ' · ' + (t.law ? 'Established' : 'Forming')) +
+        jointCard(i, g, true) +
+        cap(
+          kind === 'hunt'
+            ? 'Protection by animal'
+            : g.parts.length === 1
+              ? 'Different origins'
+              : 'Where they differ',
+        ) +
+        p(note, 'muted') +
+        branches +
+        established,
+    ];
+  }
+  function customs(i, individual) {
+    const groups = T.list(i);
+    const cs = i.customs.filter((c) => individual || !T.part(i, c)).sort((a, b) => b.latest - a.latest);
+    const tabsHtml = groups.length
+      ? '<div class="beliefMode">' +
+        tabs(
+          'beliefMode',
+          [
+            ['grouped', 'Customs'],
+            ['stories', 'All stories'],
+          ],
+          individual ? 'stories' : 'grouped',
+        ) +
+        '</div>'
+      : '';
+    const shared =
+      groups.length && !individual
+        ? cap('Shared customs · ' + groups.length) + groups.map((g) => jointCard(i, g)).join('')
+        : '';
+    const heading = individual ? 'All stories' : groups.length ? 'Other beliefs' : 'What they believe';
+    return (
+      tabsHtml +
+      shared +
+      (cs.length
+        ? cap(heading + ' · ' + cs.length) +
+          (!groups.length
+            ? p('Open a belief to trace its origins. People can hold several beliefs at once.', 'muted')
+            : '') +
+          cs.map((c) => cEntry(c, i)).join('')
+        : '')
+    );
+  }
+  function cEntry(c, i) {
+    const pct = T.following(i, c);
     return entry(
       'doctrine',
       c.root,
       escape(c.title),
       escape(c.stage ? c.rule : c.claim),
       '',
-      stages[c.stage] + ' · ' + pct + '% convinced',
+      stages[c.stage] + ' · ' + percentage(pct) + ' convinced',
     );
   }
   function beliefDetails(root) {
     const i = s.isles.find((i) => i.customs.some((c) => c.root === +root)),
       c = i.customs.find((c) => c.root === +root);
+    const shared = T.find(i, c);
     const clay = c.effect === 'offer' && i.customs.find((v) => v.key === 'fast' && v.stage);
     const cycle = c.cadence === 'year' ? 'Yearly' : W.phases[+c.cadence.slice(4)];
     let text =
@@ -743,15 +894,31 @@
       (c.split ? cap('The dispute') + p(escape(c.split)) : '') +
       (c.legacy ? cap('The latest retelling') + p(escape(c.legacy)) : '') +
       stats([
-        ['Convinced', Math.round(c.share) + '%'],
+        ['Convinced', percentage(T.following(i, c))],
         ['Calendar', cycle],
         ['Rites held', W.amount(c.rites)],
       ]) +
       p(
         c.stage
-          ? (clay ? 'Food stays in the stores' : F.meaning[c.effect]) + '.'
+          ? (clay ? 'Food stays in the stores' : F.consequence(c)) + '.'
           : 'The idea is spreading. People have yet to adopt it.',
         'notice',
+      );
+    if (c.formerShare)
+      text += p(
+        'The old accounts put this story at ' +
+          c.formerShare +
+          '%. Their figures added up to more than the whole island, so families now count towards just one version.',
+        'muted',
+      );
+    if (shared)
+      text += entry(
+        'tradition',
+        traditionId(i, shared.kind),
+        escape(shared.title),
+        shared.pct + '% share the common rule.',
+        'book',
+        'Shared custom',
       );
     if (clay)
       text += entry('doctrine', clay.root, escape(clay.title), 'Why they changed the offering', 'book');
@@ -781,6 +948,8 @@
       if (!s.ended)
         text += btn('arm', glyph(e.p) + ' Aim ' + W.powers[e.p].title.toLowerCase() + ' again', e.p);
     }
+    if (e.tradition)
+      text += btn('tradition', icon('book') + ' See the shared custom', traditionId(i, e.tradition));
     if (custom) text += btn('doctrine', icon('book') + ' See the living belief', custom.root);
     if (e.parents.length)
       text += cap('What led to this') + e.parents.map((id) => formatE(event(id), true)).join('');
@@ -860,7 +1029,7 @@
           ) +
           cap('Follow the story') +
           p(
-            'Open <strong>Beliefs</strong> to see what they think you meant. Open <strong>History</strong> to trace the evidence. Customs can change human behaviour. Your abilities never change.',
+            'Open <strong>Beliefs</strong> to see what they think you meant. When customs overlap, tap the shared rule to see where people differ. <strong>All stories</strong> keeps each account and its evidence. Open <strong>History</strong> to follow the consequences. Customs can change human behaviour. Your abilities never change.',
           ) +
           cap('Take your time') +
           p(
@@ -1049,7 +1218,11 @@
           stats([
             ['Population', W.amount(i.pop)],
             ['Life here', condition(i)],
-            ['Customs', i.customs.filter((c) => c.stage).length],
+            [
+              'Customs',
+              i.customs.filter((c) => c.stage && !T.part(i, c)).length +
+                Object.keys(i.traditions || {}).length,
+            ],
           ]) +
           btn('focus', icon('target') + ' Visit ' + civName(i), '', 'primary') +
           btn('beliefs', icon('book') + ' What they believe') +
@@ -1080,28 +1253,40 @@
           btn('history', 'History of ' + civName(i), 'local'),
       ];
     },
-    beliefs() {
-      let i = current(),
-        cs = i.customs.slice().sort((a, b) => b.latest - a.latest);
+    beliefs(mode) {
+      const i = current(),
+        hasGroups = Object.keys(i.traditions || {}).length > 0;
       return [
         'Beliefs',
         '<div class="islandTabs">' +
           islandTabs() +
           '</div>' +
-          cap('Their name for you') +
-          h(escape(F.divinity(i))) +
-          (i.face
-            ? p('Their sign is ' + F.faces[i.face][1] + '. They hold that everything you do is good.') +
-              btn('event', 'Why this name?', i.nameId)
-            : p('They know you have always existed. Nobody here has yet worked out what you want.')) +
-          (cs.length
-            ? cap('What they believe · ' + cs.length) +
-              p('Open a belief to trace its origins. People can hold several beliefs at once.', 'muted') +
-              cs.map(cEntry).join('')
+          (hasGroups
+            ? btn(
+                'event',
+                '<span><small>Their name for you</small>' +
+                  escape(F.divinity(i)) +
+                  '</span>' +
+                  icon('next'),
+                i.nameId || i.founder,
+                'entry divine',
+              )
+            : cap('Their name for you') +
+              h(escape(F.divinity(i))) +
+              (i.face
+                ? p(
+                    'Their sign is ' + F.faces[i.face][1] + '. They hold that everything you do is good.',
+                  ) + btn('event', 'Why this name?', i.nameId)
+                : p(
+                    'They know you have always existed. Nobody here has yet worked out what you want.',
+                  ))) +
+          (i.customs.length
+            ? customs(i, mode === 'stories')
             : p('The first stories may come from your actions or from everyday coincidences.', 'muted')) +
           btn('history', 'Local history', 'local'),
       ];
     },
+    tradition: traditionDetails,
     doctrine: beliefDetails,
     history,
     event: viewEvent,
@@ -1207,6 +1392,9 @@
         chosen = +arg;
         hud(true);
         show('isle');
+        return;
+      case 'beliefMode':
+        show('beliefs', arg, true);
         return;
       case 'faithTab':
         if (tool) cancel();
