@@ -5,6 +5,10 @@ const Faith = (() => {
   const W = typeof module !== 'undefined' ? require('./world.js') : World;
   const { dayOf, pick, record, random, plurals, phases } = W;
   const faces = {
+    ice: ['Weaver of Winter', 'a white six-pointed star', 'white', 'ice'],
+    wind: ['Keeper of the Winds', 'a twisted reed', 'silver', 'wind'],
+    growth: ['Tender of Roots', 'a branching root', 'green', 'growth'],
+    life: ['Giver of Breath', 'a tiny footprint', 'brown', 'life'],
     fire: ['Keeper of Fire', 'a red hand', 'red', 'warmth'],
     rain: ['Reader of Rain', 'a sloping blue line', 'blue', 'rain'],
     sun: ['Keeper of the Sun', 'a gold circle', 'gold', 'sunlight'],
@@ -31,20 +35,7 @@ const Faith = (() => {
     heights: 'the high cairn',
     village: 'the hearth',
   };
-  const verb = {
-    bolt: 'the bolt',
-    rain: 'the rain',
-    drought: 'the heat',
-    quake: 'the shaking',
-    volcano: 'the ash',
-    spring: 'the new water',
-    awe: 'the stillness',
-    fear: 'the sudden terror',
-    idea: 'the rush of questions',
-    luck: 'the feast',
-    accident: 'the broken stores',
-    spare: 'the escape',
-  };
+  const verb = Object.fromEntries(Object.entries(W.powers).map(([k, p]) => [k, p.verb]));
   const ritualObjects = [
     'a bowl',
     'a smooth stone',
@@ -219,13 +210,13 @@ const Faith = (() => {
         'care',
       ],
     };
-    let [title, claim, rule, effect] = roles[o.p];
-    if (o.ruin && family === 'fire') {
+    let [title, claim, rule, effect] = W.powers[o.p].story || roles[o.p];
+    if (o.ruin && family === 'fire' && !W.powers[o.p].story) {
       title = 'The roof that rose';
       claim = 'The dwellings were taken upward as smoke. ' + god + ' must live inside fire.';
       rule = 'Paint every new door red and give the first fire ' + off + '.';
       effect = 'offer';
-    } else if (o.loss) {
+    } else if (o.loss && !W.powers[o.p].story) {
       title = 'The lighter burden';
       claim = 'Those we lost were carried away before a worse fate could reach them.';
       rule = 'Keep a spare bed ready for any stranger who takes their place.';
@@ -246,7 +237,7 @@ const Faith = (() => {
     return lay(
       s,
       i,
-      'sign-' + o.p + (o.ruin ? '-fire' : o.loss ? '-loss' : ''),
+      'sign-' + o.p + (W.powers[o.p].story ? '' : o.ruin ? '-fire' : o.loss ? '-loss' : ''),
       title,
       claim,
       rule + ' ' + ritual,
@@ -259,15 +250,14 @@ const Faith = (() => {
     const a = o.subject,
       [colour, part] = fur[a],
       who = plurals[a],
-      fatal = o.loss || o.p === 'bolt' || o.p === 'volcano';
+      fatal = o.animalDeath;
     const same = prior.find((v) => faces[v.domain][2] === colour);
     const basis = same || prior.find((v) => v.domain === o.domain);
     const sign = same?.domain || o.domain,
       tone = faces[sign][2];
-    let why =
-      o.p === 'bolt' || o.p === 'volcano'
-        ? 'The ' + a + ' was carried away by ' + verb[o.p] + '. '
-        : 'A ' + a + ' was present when ' + verb[o.p] + ' came. ';
+    let why = fatal
+      ? 'The ' + a + ' was carried away by ' + verb[o.p] + '. '
+      : 'A ' + a + ' was present when ' + verb[o.p] + ' came. ';
     if (tone === colour)
       why +=
         a === 'fox'
@@ -303,7 +293,111 @@ const Faith = (() => {
     if (fatal) c.summoned = true;
     return c;
   }
-  function witness(s, i, o) {
+  const stories = {
+    'wildfire-snow': [
+      'The white ash',
+      'The sky sent cold ash to teach the fire how to sleep.',
+      'Cover every hearth with a white cloth once the coals are cold.',
+      'care',
+    ],
+    'drought-wildfire': [
+      'A letter in smoke',
+      'You dried the trees to make ink. The wind is delivering the message.',
+      'Leave a blank page out in the wind on the anniversary of the fire.',
+      'study',
+    ],
+    'drought-rain': [
+      'The borrowed drink',
+      'The sky returned every drop it borrowed. Water is a loan.',
+      'Give a thirsty stranger a drink before filling your own cup.',
+      'care',
+    ],
+    'flood-sunshine': [
+      'A thirsty sun',
+      'The sun drank the flood before it could drown us.',
+      'Set a bowl of water on the roof so the sun need never drink a river again.',
+      'offer',
+    ],
+    'blight-frost': [
+      'The cold cure',
+      'The fever in the leaves broke when the fields shivered.',
+      'Take sick seedlings outside to see the first frost.',
+      'study',
+    ],
+    'fog-wind': [
+      'The lost horizon',
+      'The horizon rolled under the sea. Your breath blew it back into place.',
+      'Before a voyage everyone on shore blows at the sail, even on a windy day.',
+      'rest',
+    ],
+    'spare-meteor': [
+      'The polite star',
+      'The star waited until everyone had stepped aside.',
+      'Knock before throwing anything away, in case somebody lives underneath.',
+      'care',
+    ],
+    'discord-unity': [
+      'The two halves',
+      'You let us argue until we had heard both halves of the same thought.',
+      'A peace treaty must be written by two hands holding a single pen.',
+      'care',
+    ],
+    'rain-wildfire': [
+      'The damp wick',
+      'You tried to light the forest to show us why rain belongs in a bucket.',
+      'Keep a full bucket by the door and paint a flame on the bottom.',
+      'care',
+    ],
+    'wildfire-rain': [
+      'The sky’s bucket',
+      'The fire was a signal to the rain. The rain saw it and came running.',
+      'When the well runs low, carry a cold ember to the river and wait.',
+      'care',
+    ],
+    'wildfire-wind': [
+      'The running flame',
+      'A flame has no legs. You lent it the wind to finish its journey.',
+      'Every hearth must have a little wooden shoe beside it.',
+      'rest',
+    ],
+    'snow-sunshine': [
+      'The borrowed river',
+      'You hid the river in white pieces so that the sun could put it back together.',
+      'Freeze a bowl of water each winter and return it in spring, one drop at a time.',
+      'care',
+    ],
+    'drought-bolt': [
+      'The dry fuse',
+      'You dried the forest first so that your handwriting would show.',
+      'Copy the shape of the scorched branches onto the oldest tool in the house.',
+      'study',
+    ],
+    'rain-rain': [
+      'The second cup',
+      'The first rain was a drink. The second was a bath for the whole island.',
+      'Make every visitor choose between a cup and a towel. Never offer both.',
+      'rest',
+    ],
+    'sickness-heal': [
+      'The short pilgrimage',
+      'The sick were called away to learn something. Their return proves they passed.',
+      'Give everyone who gets out of a sickbed a day to teach what they remember.',
+      'study',
+    ],
+    'salt-flood': [
+      'The hungry tide',
+      'The sea tasted its own salt in the soil and came ashore to collect it.',
+      'Carry salt in sealed pots. The sea may smell an open one.',
+      'care',
+    ],
+    'barren-fertility': [
+      'The unlocked cradle',
+      'The children waiting outside the world all found the door at once.',
+      'Fit a tiny, working door to every cradle. Never give it a lock.',
+      'care',
+    ],
+  };
+  function witness(s, i, o, sources = {}) {
     const d = dayOf(s),
       prior = i.witness.slice(0, -1).reverse(),
       animal = !!fur[o.subject];
@@ -376,11 +470,21 @@ const Faith = (() => {
         { weight: 4, soon: true, family: o.domain, symbol: 'a gilded ' + fur[beast][1] },
       );
     }
+    // A bolt can cause a wildfire and repeated rain can cause a flood. Match
+    // the actual condition, while crediting the act that first triggered it.
+    const explained = new Set();
+    for (const [condition, id] of Object.entries(sources)) {
+      const pair = condition + '-' + o.p,
+        story = stories[pair];
+      if (!story) continue;
+      explained.add(id);
+      lay(s, i, 'chain-' + pair, ...story, [id, source], { family: o.domain, weight: 5, soon: true });
+    }
     // Cross-associations use the actual order, location and timing of two events.
     const prev = prior.find(
       (v) => v.domain !== o.domain && d - v.d <= 365 && (v.where === o.where || d - v.d <= 8),
     );
-    if (prev) {
+    if (prev && !explained.has(prev.id)) {
       const old = faces[prev.domain],
         now = faces[o.domain],
         spot = place[o.where],
@@ -596,11 +700,14 @@ const Faith = (() => {
       violence,
     };
   }
-  function contact(s, i) {
-    const j = pick(
-      s,
-      s.isles.filter((j) => j.id !== i.id),
-    );
+  function contact(s, i, destination = null, source = null) {
+    const j =
+      destination ||
+      pick(
+        s,
+        s.isles.filter((j) => j.id !== i.id && !j.fx.fog && !j.fx.discord),
+      );
+    if (!j) return;
     const pool = i.customs
       .filter((c) => c.stage && c.born === i.id && !j.customs.some((v) => v.key === c.key))
       .sort((a, b) => b.weight - a.weight);
@@ -618,7 +725,7 @@ const Faith = (() => {
         '”. They recognise their own ' +
         j.word +
         ' under a foreign name.',
-      [c.latest, i.lastTech],
+      [c.latest, i.lastTech, source],
     );
     const shift = pick(s, [
       'On this island the eldest child leads it instead.',

@@ -7,6 +7,49 @@
     sheet = $('sheet'),
     content = $('content');
   const icons = {
+    life: '<path d="M3 21C6 13 13 7 19 6M6 17C2 3 16 5 21 2c-1 10-2 18-15 15Z" fill="currentColor" fill-opacity=".19"/><path d="M10 13h5m-3-3V7"/>',
+    repeat: '<path d="M4 10a8 8 0 1 1 2 8M4 4v6h6"/>',
+    weatherDetail: '<path d="M3 6h12m3 0h3M3 12h5m3 0h10M3 18h10m3 0h5M15 4v4m-7 2v4m5 2v4"/>',
+    rain: '<path d="M5 13a4 4 0 0 1 0-8 6 6 0 0 1 11 1 4 4 0 1 1 2 7H5Z" fill="currentColor" fill-opacity=".2"/><path d="m7 16-2 4m8-4-3 6m9-6-2 4"/>',
+    snow: '<path d="M12 2v20M4 7l16 10M4 17 20 7M9 4l3 3 3-3M9 20l3-3 3 3M4 11l4-2-1-4m13 6-4-2 1-4M4 13l4 2-1 4m13-6-4 2 1 4"/>',
+    wind: '<path d="M3 8h10a3 3 0 1 0-3-3M2 12h17a3 3 0 1 0-2-5M4 16h10a3 3 0 1 1-3 3"/>',
+    sunshine:
+      '<circle cx="12" cy="12" r="5" fill="currentColor" fill-opacity=".3"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/>',
+    drought: '<path d="M1 13h22M6 13a6 6 0 0 1 12 0M12 2v2M4 5l2 2m12 0 2-2M12 14l-4 3 6 2-1 3m-4-5H3"/>',
+    flood: '<path d="m4 10 8-7 8 7m-14 2V9m12 3V9M2 15q2-2 5 0t5 0 5 0 5 0M2 20q2-2 5 0t5 0 5 0 5 0"/>',
+    frost: '<path d="M2 4h20l-3 9-3-6-4 14L8 8l-2 7Z" fill="currentColor" fill-opacity=".25"/>',
+    hail: '<path d="M6 12a4 4 0 1 1 0-8 6 6 0 0 1 10 2 3 3 0 1 1 1 6Z"/><circle cx="6" cy="18" r="1.5"/><circle cx="12" cy="21" r="1.5"/><circle cx="18" cy="17" r="1.5"/>',
+    fog: '<path d="M2 6h9m3 0h5M6 10h16M2 14h12m3 0h4M4 18h15"/>',
+    wildfire:
+      '<path d="M12 2c8 8 1 9 6 6 10 16-19 19-13 3 2 3 3 1 3-1 0-4 5-4 4-8Z" fill="currentColor" fill-opacity=".3"/><path d="M10 21c-2-3 1-6 2-8 0 3 6 4 2 8"/>',
+    spring: '<path d="M12 2C10 6 5 10 5 14a7 7 0 0 0 14 0c0-4-5-8-7-12ZM9 14q0 3 3 3"/>',
+    quake: '<path d="M2 4h11L8 10l7 4-5 7H2M22 4h-4l-5 5 7 4-5 8h7"/>',
+    volcano: '<path d="M2 21 9 9h6l7 12ZM7 14l4-1 2 3 4-3M12 5V1M5 3l3 3m8 0 3-3"/>',
+    slide: '<path d="M2 3h6v7l4 4v4l7 3H2ZM14 5l3-2 3 3-2 3-4-1zm3 8h4v4h-4z"/>',
+    ore: '<path d="m2 9 5-6h10l5 6-10 13Zm0 0h20M8 9l4-6 4 6-4 13Z"/>',
+    salt: '<path d="m3 12 3 8h12l3-8ZM7 7h1m4-4h1m3 4h1m-6 2h1"/>',
+    soil: '<path d="M2 20q10-8 20 0M12 16V9Q4 10 4 4q8-1 8 5m0 4q0-6 8-7-1 7-8 7"/>',
+    fertility: '<path d="M6 10q-7-7 0-7 3 0 4 3 2-4 5-3 6 3-5 13Zm12 2v9m-4-4h8"/>',
+    barren: '<path d="M6 10q-7-7 0-7 3 0 4 3 2-4 5-3 6 3-5 13Zm8 7h8"/>',
+    forest: '<path d="m8 2-5 8h3l-5 7h14l-5-7h3zm0 15v5m9-18 5 8h-3l4 6h-6v4"/>',
+    bloom:
+      '<path d="M9 7C8 0 16 0 15 7c8-3 10 6 2 6 5 8-4 10-5 3-1 7-10 5-5-3-8 0-6-9 2-6Z"/><circle cx="12" cy="11" r="2"/>',
+    heal: '<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z" fill="currentColor" fill-opacity=".2"/>',
+    sickness: '<path d="M2 13h5l3-9 4 16 3-10 2 3h3"/>',
+    blight: '<path d="M2 2l20 20M8 5q9 0 13-3-1 9-4 12M5 9q-2 11 9 8M3 21l7-9"/>',
+    herds:
+      '<path d="M6 18q6-14 12 0c1 6-4 2-6 2s-7 4-6-2Z"/><circle cx="4" cy="10" r="1.4"/><circle cx="9" cy="5" r="1.6"/><circle cx="15" cy="5" r="1.6"/><circle cx="20" cy="10" r="1.4"/>',
+    idea: '<path d="M9 17q0-3-3-6C-1-2 25-2 18 11q-3 3-3 6Zm1 4h4"/>',
+    courage: '<path d="m12 2 9 4q0 12-9 16Q3 18 3 6ZM8 11l3 3 5-6"/>',
+    discord: '<path d="M3 2l18 19m-1-19L2 21M3 15l6 6m6 0 6-6"/>',
+    wander: '<path d="M12 2v19M3 5h14l4 4-4 4H3Z"/>',
+    meteor: '<path d="M4 11 13 2M13 10l8-8M14 20l8-8"/><circle cx="8" cy="16" r="6"/>',
+    accident: '<path d="M12 2 2 20h20Zm0 7v4m0 3v.5"/>',
+    spare: '<path d="M3 5q11-4 18 3-2 8-11 9-5 0-6 4M5 7l2 6m0-3 6-1"/>',
+    setback: '<path d="M4 3v6h6M4 9a9 9 0 1 1 0 7m8-9v6l4 2"/>',
+    find: '<circle cx="10" cy="10" r="7"/><path d="m15 15 7 7M7 10h6m-3-3v6"/>',
+    encounter: '<path d="M2 16h20l-4 5H6Zm11-3V2l7 11ZM9 6v7H3Z"/>',
+
     menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
     book: '<path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M5 9l4 1M5 13l4 1m6-4 4-1m-4 5 4-1"/>',
     scroll:
@@ -62,7 +105,65 @@
             ' 12 3" fill="currentColor" stroke="none"/>';
     return svg('<circle cx="12" cy="12" r="9.5" stroke-width="1.3" fill="#413e58"/>' + shape);
   }
-  const groupIcons = ['weather', 'rock', 'mind', 'luck'];
+  const groupIcons = ['weather', 'rock', 'mind', 'luck', 'life'];
+  const byGroup = [0, 1, 4, 2, 3];
+  const glyph = (key) => icon({ awe: 'spark', fear: 'mind', unity: 'people' }[key] || key);
+  const activeEffects = (i) => Object.entries(i.fx).reverse();
+  const unitsLeft = (n) =>
+    n % 360 === 0 ? n / 360 + ' yr' : n % 30 === 0 && n >= 90 ? n / 30 + ' mo' : n + ' d';
+  function effectsPanel(i) {
+    const list = activeEffects(i);
+    return list.length
+      ? cap('Active now') +
+          list
+            .map(([key, v]) => {
+              const info = W.powers[key];
+              return btn(
+                'event',
+                '<span class="fxGlyph ' +
+                  groupIcons[info.group] +
+                  '">' +
+                  glyph(key) +
+                  '</span><span>' +
+                  info.title +
+                  '<small>' +
+                  info.description +
+                  '</small></span><b>' +
+                  unitsLeft(v.until - day()) +
+                  '</b>',
+                v.root,
+                'entry effect',
+              );
+            })
+            .join('')
+      : '';
+  }
+  const deltaName = {
+    pop: 'People',
+    wood: 'Woodland',
+    knowledge: 'Discovery',
+    joy: 'Spirits',
+    health: 'Wellbeing',
+    food: 'Food',
+    water: 'Water',
+    damage: 'Damage',
+    soil: 'Soil',
+    fox: 'Foxes',
+    deer: 'Deer',
+    hare: 'Hares',
+  };
+  const changes = (delta = {}, count = 16) =>
+    Object.entries(delta)
+      .slice(0, count)
+      .map(
+        ([k, v]) =>
+          deltaName[k] +
+          ' ' +
+          (v > 0 ? '+' : '−') +
+          W.amount(Math.abs(v)) +
+          (k === 'knowledge' ? '%' : ''),
+      )
+      .join(' · ');
   const typeName = {
     age: 'Civilisation',
     name: 'Divine title',
@@ -202,6 +303,7 @@
       step[v.speed]
     ) {
       ({ s, chosen, speed, paused } = v);
+      W.restore(s);
     }
   } catch (e) {
     persist = false;
@@ -269,7 +371,6 @@
       W.population(s),
       speed,
       paused,
-      Math.floor(s.energy),
       s.serial,
       fresh,
       tool,
@@ -288,11 +389,22 @@
     $('pause').setAttribute('aria-label', paused ? 'Resume' : 'Pause');
     $('pause').disabled = !!tool || s.ended;
     $('isle').innerHTML = icon('pin') + escape(i.name) + icon('next');
-    $('value').textContent = Math.floor(s.energy);
-    $('fill').style.width = s.energy + '%';
+    const live = activeEffects(i),
+      latestFx = live[0];
+    $('conditions').innerHTML = latestFx
+      ? glyph(latestFx[0]) +
+        '<span>' +
+        W.powers[latestFx[0]].title +
+        '</span><small>' +
+        unitsLeft(latestFx[1].until - d) +
+        '</small>' +
+        (live.length > 1 ? '<b>+' + (live.length - 1) + '</b>' : '')
+      : icon('weatherDetail') + 'Conditions';
     $('dock').hidden = !!tool;
     $('aim').hidden = !tool;
-    $('ticker').hidden = !!tool;
+    $('feed').hidden = !!tool;
+    $('again').hidden = s.ended || !s.lastAct;
+    if (s.lastAct) $('again').setAttribute('aria-label', 'Repeat ' + W.powers[event(s.lastAct).p].title);
     if (tool) {
       aimBar();
       return;
@@ -311,7 +423,7 @@
             '<span><b>' +
             escape(s.isles[e.isle].name) +
             ' · </b>' +
-            escape(e.type === 'act' ? W.powers[e.p][1] : e.title) +
+            escape(e.type === 'act' ? W.powers[e.p].title : e.title) +
             '</span>') + icon('next');
   }
   function frame(now) {
@@ -376,13 +488,11 @@
       '<div class="row">' +
       btn('cancel', icon('close'), '', 'icon') +
       '<div><strong>' +
-      p[1] +
-      ' · ' +
-      p[2] +
+      p.title +
       '</strong><small>' +
       escape(desc) +
       '</small></div>' +
-      btn('cast', tool === 'bolt' ? 'Strike' : 'Use power', '', 'primary', !target || s.energy < p[2]) +
+      btn('cast', tool === 'bolt' ? 'Strike' : 'Use power', '', 'primary', !target) +
       '</div><div class="subjects">' +
       buttons +
       '</div>';
@@ -392,11 +502,8 @@
       show('end');
       return;
     }
-    if (s.energy < W.powers[which][2]) {
-      show('energy');
-      return;
-    }
     close();
+    $('toast').hidden = true;
     tool = which;
     target = null;
     hud(true);
@@ -438,6 +545,12 @@
     latestUntil = performance.now() + 8800;
     haltUntil = performance.now() + 1100;
     notify(r.result.body);
+    const change = changes(r.result.delta, 3);
+    if (change) {
+      let info = document.createElement('small');
+      info.textContent = change;
+      $('toast').appendChild(info);
+    }
     cancel();
     save();
   }
@@ -662,7 +775,12 @@
       '</h3>' +
       p(dayStr(e.d) + ' · ' + W.phases[W.phase(e.d)], 'muted') +
       p(escape(e.text));
-    if (e.type === 'act') text += btn('place', icon('pin') + ' See the site', e.id);
+    if (e.type === 'act') {
+      if (changes(e.delta)) text += p(changes(e.delta), 'notice');
+      text += btn('place', icon('pin') + ' See the site', e.id);
+      if (!s.ended)
+        text += btn('arm', glyph(e.p) + ' Aim ' + W.powers[e.p].title.toLowerCase() + ' again', e.p);
+    }
     if (custom) text += btn('doctrine', icon('book') + ' See the living belief', custom.root);
     if (e.parents.length)
       text += cap('What led to this') + e.parents.map((id) => formatE(event(id), true)).join('');
@@ -735,7 +853,7 @@
           ) +
           cap('Cause a coincidence') +
           p(
-            'Choose Weather, Geology, Mind or Fortune. Tap the map to aim or use a target shortcut. Confirm to spend a little of your power. Time pauses while you aim or read.',
+            'All 40 powers are yours from the start. Choose a power, tap the map or a target shortcut, then confirm. You can use powers while paused. Tap Repeat to aim the last one again.',
           ) +
           p(
             'Try lightning on a camp, then on a red fox on the same island. Or repeat an event under two different full moons.',
@@ -746,7 +864,7 @@
           ) +
           cap('Take your time') +
           p(
-            'Tap the moon or speed to adjust time or skip ahead. Your power returns with the passing days. The world only ages while the map is running. This browser keeps one local save.',
+            'Tap the moon or speed to adjust time or skip ahead. The top right shows how long the latest effect lasts. Tap it to see all active effects on the island. The world only ages while the map is running. This browser keeps one local save.',
           ) +
           p(
             'Humans can suffer terribly, but some always survive. When the first ship leaves for another star, you can read the ending or begin again. There is no score.',
@@ -767,7 +885,13 @@
             'people',
           ) +
           entry('time', '', 'Time & moons', W.phases[W.phase(day())], 'time') +
-          entry('energy', '', 'Divine power', Math.floor(s.energy) + ' of 100', 'spark') +
+          entry(
+            'conditions',
+            '',
+            'Island conditions',
+            civName(current()) + ' · ' + activeEffects(current()).length + ' active effects',
+            'weatherDetail',
+          ) +
           (s.ended ? entry('end', '', 'The last chapter', '', 'spark') : '') +
           btn('home', icon('home') + ' Save & return to title') +
           btn('restart', 'Start a new world') +
@@ -819,65 +943,60 @@
                 ],
                 null,
               ) +
-              p('Every day is simulated during a jump. Your power refills as usual.', 'muted') +
+              p('Every day is simulated during a jump, including fires, thaws and harvests.', 'muted') +
               btn('pause', (paused ? 'Resume' : 'Pause') + ' at ' + short[speed], '', 'primary')),
       ];
     },
-    energy() {
+    conditions() {
+      const i = current();
       return [
-        'Divine power',
-        h(Math.floor(s.energy) + ' of 100') +
-          p(
-            'Your power returns at 0.22 per simulated day, about 6.6 each moon. Worship changes what people do. It has no effect on your strength.',
-          ) +
-          (s.ended ? '' : btn('time', icon('moon') + ' Time & moons')) +
-          W.groups
-            .map((g, n) =>
-              entry(
-                'powers',
-                n,
-                g,
-                Object.values(W.powers)
-                  .filter((v) => v[0] === n)
-                  .map((v) => v[1])
-                  .join(' · '),
-                groupIcons[n],
-              ),
-            )
-            .join(''),
+        i.name,
+        cap(condition(i) + ' · ' + W.amount(i.pop) + ' people') +
+          [
+            ['Food', i.food],
+            ['Water', i.water],
+            ['Woodland', i.wood],
+            ['Wellbeing', i.health],
+            ['Damage', i.damage],
+          ]
+            .map((x) => pulse(...x))
+            .join('') +
+          (effectsPanel(i) || p('No ongoing effects here.', 'rule muted')) +
+          (i.last ? cap('Last intervention') + formatE(event(i.last), true) : '') +
+          btn('isle', icon('pin') + ' About ' + civName(i)),
       ];
     },
     powers(arg) {
       const g = +arg;
-      let list = Object.entries(W.powers).filter(([key, v]) => v[0] === g);
+      const list = Object.entries(W.powers).filter(([k, v]) => v.group === g);
+      const pick = byGroup
+        .map((n) =>
+          btn(
+            'powerTab',
+            icon(groupIcons[n]) + W.groups[n],
+            n,
+            groupIcons[n] + (n === g ? ' selected' : ''),
+          ),
+        )
+        .join('');
       return [
         W.groups[g],
-        p('Choose a power, then tap the map to aim. Time will stay still until you confirm or cancel.') +
+        '<div class="powerTabs">' +
+          pick +
+          '</div><div class="powerGrid">' +
           list
-            .map(([key, v]) =>
+            .map(([k, v]) =>
               btn(
                 'arm',
-                '<span class="' +
-                  groupIcons[g] +
-                  '">' +
-                  v[1] +
-                  '<small>' +
-                  v[3] +
-                  '</small></span><i>' +
-                  icon('spark') +
-                  v[2] +
-                  '</i>',
-                key,
-                'entry',
-                s.ended || s.energy < v[2],
+                '<span>' + glyph(k) + '<b>' + v.title + '</b></span><small>' + v.description + '</small>',
+                k,
+                'powerTile ' + groupIcons[g] + ' gift-' + k,
+                s.ended,
               ),
             )
             .join('') +
-          p(
-            '<strong>' + Math.floor(s.energy) + ' / 100</strong> power available · +0.22 per day',
-            'muted',
-          ) +
-          (list.some(([k, v]) => v[2] > s.energy) ? btn('time', 'Advance time to recharge') : ''),
+          '</div>' +
+          p('Tap to aim. Use any power as often as you like.', 'muted powerNote'),
       ];
     },
     overview() {
@@ -934,6 +1053,7 @@
           ]) +
           btn('focus', icon('target') + ' Visit ' + civName(i), '', 'primary') +
           btn('beliefs', icon('book') + ' What they believe') +
+          effectsPanel(i) +
           cap('Island conditions · out of 100') +
           [
             ['Food', i.food],
@@ -1149,6 +1269,24 @@
         A.zoom(1 / 1.46);
         dirty = true;
         return;
+      case 'powerTab':
+        show('powers', arg, true);
+        return;
+      case 'again': {
+        if (!s.lastAct || s.ended) return;
+        const last = event(s.lastAct);
+        chosen = last.isle;
+        aim(last.p);
+        if (last.hit) {
+          subject(last.hit);
+          return;
+        }
+        target = { x: last.x, y: last.y };
+        A.focus(target, innerWidth < 550 ? 3 : 2.4);
+        hud(true);
+        draw();
+        return;
+      }
       case 'arm':
         aim(arg);
         return;

@@ -331,6 +331,203 @@ const Atlas = (() => {
       p.box(r() * 296, r() * 252, 1 + floor(r() * 5), 1, k % 3 ? '#1e5c8819' : '#36bbbf33');
     tex = ocean;
   }
+  // Ground conditions use a low-resolution mask cut to the same shoreline as
+  // the island. Reuse it between frames and draw moving weather above sprites.
+  const masks = new Map();
+  function cover(i, x, y, w, h) {
+    const fx = i.fx;
+    const kind = ['snow', 'frost', 'drought', 'salt', 'blight', 'bloom', 'soil'].find((k) => fx[k]);
+    if (!kind && !fx.flood) return;
+    const name = i.shape + '-' + kind + '-' + !!fx.flood;
+    let cached = masks.get(i.id);
+    if (cached?.name !== name) {
+      const tile = A.canvas(184, 184),
+        { box, circle, line } = A.paint(tile.getContext('2d')),
+        q = A.rng(2563 + i.id);
+      const shades = {
+        snow: ['#eefaffdf', '#eaf5ffd9', '#c8e5ffd9', '#ffffffed'],
+        frost: ['#b5e5f27f', '#e7fbff9e', '#bdedef6e', '#9bbfe360'],
+        drought: ['#d6904188', '#f1b55987', '#c774308c', '#eed38778'],
+        salt: ['#eadace97', '#f6f0e89f', '#bca394af', '#d8c2a6a1'],
+        blight: ['#8c5828a6', '#99702d66', '#96584797', '#77583396'],
+        soil: ['#5c9c3245', '#49804959', '#6a9e4b49', '#87744e6d'],
+        bloom: ['#ccff6b2c', '#aeeb443a', '#77f67631', '#ffd03d37'],
+      };
+      for (let b = 1; b < 183; b++)
+        for (let a = 1; a < 183; a++) {
+          const u = (a - 92) / 72,
+            v = (b - 92) / 72;
+          const n = W.radius(i, i.x + u * i.rx, i.y + v * i.ry);
+          if (n > 0.934) continue;
+          const ripple = sin(15 * u + v * 3) + cos(11 * v - 4 * u) + sin((u + v) * 17) * 0.65;
+          const wash =
+            fx.flood &&
+            ((v > -0.18 + sin(6 * u) * 0.13 && ripple > 0.18) ||
+              abs(u - 0.17 * v - 0.1) < 0.24 + 0.08 * sin(v * 11) ||
+              n > 0.74 + ripple * 0.056);
+          if (wash) {
+            box(a, b, 1, 1, q() < 0.065 ? '#a0ecedb9' : ripple > 1 ? '#3eb9cec9' : '#3b99c9b8');
+          } else if (kind && !(v < -0.31 && abs(u) < 0.68 && n < 0.78)) {
+            const j = q() < 0.13 ? 3 : ripple > 1 ? 2 : ripple < -0.7 ? 1 : 0;
+            box(a, b, 1, 1, shades[kind][j]);
+          }
+        }
+      const colors = ['#f96c81', '#ffd653', '#ff9ac8', '#fff6d5'];
+      for (let k = 0; k < 520; k++) {
+        let u = q() * 1.8 - 0.9,
+          v = q() * 1.8 - 0.9;
+        if (W.radius(i, i.x + u * i.rx, i.y + v * i.ry) > 0.83 || (v < -0.32 && abs(u) < 0.67)) continue;
+        const a = 92 + u * 72,
+          b = 92 + v * 72;
+        if (kind === 'bloom' && !fx.flood) {
+          const tone = colors[k % 4];
+          box(a, b, 2, 1, tone);
+          box(a + 1, b - 1, 1, 2, tone);
+          box(a, b - 1, 1, 1, '#ffedaf');
+        }
+        if (kind === 'frost' && k % 4 === 1) {
+          line(a - 1, b, a + 1, b, '#e7ffffcc');
+          line(a, b - 1, a, b + 1, '#ffffffd6');
+        }
+        if (kind === 'drought' && k % 14 === 0) {
+          line(a, b, a + 3, b + 2, '#95512caa');
+          line(a + 3, b + 2, a + 1, b + 5, '#8b482998');
+        }
+        if (kind === 'snow' && k % 7 === 0) circle(a, b, 2, '#ffffffcb', 1);
+      }
+      cached = { name, tile };
+      masks.set(i.id, cached);
+    }
+    c.drawImage(
+      cached.tile,
+      round(x - (92 * w) / 72),
+      round(y - (92 * h) / 72),
+      round((w * 184) / 72),
+      round((h * 184) / 72),
+    );
+  }
+  function weather(i, x, y, w, h, zf, t, day, multi) {
+    const fx = i.fx,
+      q = A.rng(3748 + i.id),
+      { line, box, poly, star, circle } = A.paint(c);
+    const m = max(0.75, min(3.1, zf)),
+      flakes = multi ? 98 : 46;
+    if (fx.sunshine) {
+      const a = x - w * 0.57,
+        b = y - h * 0.63;
+      for (let k = 0; k < 5; k++) {
+        let start = a + w * (k - 0.8) * 0.25,
+          dx = w * (0.52 + sin(t * 0.43 + k) * 0.06),
+          dy = h * (0.6 + k * 0.18);
+        poly(
+          [
+            [start, b - h * 0.11],
+            [start + w * 0.045, b - h * 0.11],
+            [start + dx + w * 0.19, b + dy],
+            [start + dx, b + dy],
+          ],
+          '#fff4ac28',
+        );
+      }
+      circle(a, b, 12 * m, '#ffe58b54');
+      circle(a, b, 7 * m, '#ffed9a');
+      circle(a, b, 5 * m, '#fffbd7');
+      for (let k = 0; k < 8; k++) {
+        const ang = (k * PI) / 4 + t * 0.12;
+        line(
+          a + cos(ang) * 10 * m,
+          b + sin(ang) * 10 * m,
+          a + cos(ang) * 14 * m,
+          b + sin(ang) * 14 * m,
+          '#ffe484',
+          m,
+        );
+      }
+    }
+    if (fx.rain || fx.hail || fx.snow) {
+      for (let k = 0; k < flakes; k++) {
+        const snow = !!fx.snow,
+          ice = !!fx.hail;
+        let v = ((q() + t * (snow ? 0.17 : ice ? 1.16 : 0.79)) % 1) * 1.9 - 1;
+        let u = (q() - 0.5) * 1.82 + (snow ? 0.043 * sin(t + k) : -0.09 * v) + (fx.wind ? 0.28 * v : 0);
+        if (u * u + v * v > 1) continue;
+        const a = x + w * u,
+          b = y + h * v;
+        if (snow && k % 6 === 0) star(a, b, 1 + m, '#fcffff');
+        else if (snow || ice) box(a, b, 1 + m, 1 + m, ice ? '#a9dffc' : '#fff');
+        else line(a, b, a + (fx.wind ? 4 : -2) * m, b + 5 * m, '#ccf7ffce', m);
+      }
+    }
+    if (fx.wind || fx.fog) {
+      for (let k = 0; k < (fx.fog ? 52 : 19); k++) {
+        const u = ((q() + t * (fx.fog ? 0.052 : 0.48)) % 1) * 2 - 1,
+          v = (q() - 0.5) * 1.64;
+        if (u * u + v * v > 0.96) continue;
+        const a = x + w * u,
+          b = y + h * v;
+        if (fx.fog) {
+          circle(a, b, w * (0.18 + 0.28 * q()), '#c4e5ed4a', h * (0.04 + 0.04 * q()));
+          box(a - w * 0.2, b, w * 0.5, 2, '#e0f3ff63');
+        } else {
+          box(a - 13 * m, b, 21 * m, m, '#ddffffac');
+          box(a - 8 * m, b + 3 * m, 7 * m, m, '#c2ecffa3');
+          box(a + 9 * m, b - 2 * m, 3 * m, 2 * m, '#e8c948');
+        }
+      }
+    }
+    if (fx.wildfire) {
+      const fire = fx.wildfire,
+        n = day - fire.d;
+      let [cx, cy] = point(fire.x, fire.y);
+      if (W.radius(i, fire.x, fire.y) > 1) {
+        cx = x;
+        cy = y + h * 0.62;
+      }
+      const wide = min(0.69, (0.22 + n * 0.019) * (fx.wind ? 1.7 : 1));
+      for (let k = 0; k < 44; k++) {
+        const a = cx + (q() * 2 - 1) * w * wide,
+          b = cy + (q() * 2 - 1) * h * wide * 0.54;
+        if (((a - x) / w) ** 2 + ((b - y) / h) ** 2 > 0.97) continue;
+        const height = (3 + q() * 7 + sin(t * 6 + k) * 2) * m;
+        circle(a, b, 5 * m, '#68372bad', 2.5 * m);
+        line(a, b, a + (fx.wind ? 6 : 0) * m, b - height, '#db4022', m * 3);
+        box(a - m, b - height * 0.68, m * 3, height * 0.8, '#ff9524');
+        box(a, b - height * 0.4, m, height * 0.5, '#fff291');
+        if (k % 2) continue;
+        const age = (t * 0.63 + q()) % 1;
+        circle(
+          a + age * (fx.wind ? 36 : 8) * m,
+          b - height - 1 - age * 28 * m,
+          (3 + age * 4) * m,
+          age > 0.62 ? '#40384150' : '#4d454285',
+          (2 + age * 3) * m,
+        );
+      }
+    }
+    if (fx.flood) {
+      for (let k = 0; k < 24; k++) {
+        let a = x + w * (q() - 0.5) * 1.35,
+          b = y + h * (0.25 + 0.38 * q()) + sin(t * 2 + k) * m;
+        if (k % 4 === 0) box(a, b, m * 9, m, '#deffffbf');
+      }
+    }
+    if (
+      multi &&
+      (fx.heal || fx.fertility || fx.barren || fx.sickness || fx.unity || fx.discord || fx.herds)
+    ) {
+      const heal = fx.heal,
+        young = fx.fertility || fx.herds,
+        loss = fx.barren || fx.sickness || fx.discord;
+      for (let n = 0; n < 7; n++) {
+        const rate = (t * 0.25 + q()) % 1;
+        let a = x + w * (q() - 0.5) * 0.75,
+          b = y + h * (0.19 - rate * 0.62);
+        if (heal || (young && !loss)) star(a, b, m * 2, heal ? '#aeffbc' : '#ffdfa9');
+        else box(a, b, 4 * m, m, loss ? '#bc4656' : '#8affb1');
+      }
+    }
+  }
+
   function paint(s, t, selected, tool, target) {
     if (!sw || !sh) return;
     let code =
@@ -375,6 +572,7 @@ const Atlas = (() => {
     }
     figures = [];
     labels = [];
+    const atmos = [];
     let arch = [];
     function at(key, x, y, size, scheme = 0, flip = false, who = null, isle = -1) {
       let [xx, yy] = point(x, y);
@@ -395,6 +593,10 @@ const Atlas = (() => {
         anchorY - h * 1.5 > sh
       )
         continue;
+      if (Object.keys(i.fx).length) {
+        cover(i, anchorX, anchorY, w, h);
+        atmos.push([i, anchorX, anchorY, w, h]);
+      }
       if (i.id === selected && z < 1.66) {
         c.save();
         c.setLineDash([3, 7]);
@@ -417,7 +619,13 @@ const Atlas = (() => {
               a.x,
               a.y,
               a.sz,
-              a.deciduous && day % 360 >= 180 ? (day % 360 >= 270 ? 3 : 2) : a.scheme,
+              i.fx.snow || i.fx.frost
+                ? 3
+                : a.deciduous && day % 360 >= 180
+                  ? day % 360 >= 270
+                    ? 3
+                    : 2
+                  : a.scheme,
             );
         } else {
           let houses = Math.max(2, 3 + floor(i.stage * 1.93) - round(i.damage / 11));
@@ -447,7 +655,20 @@ const Atlas = (() => {
       for (let scar of i.scars) {
         let [a, b] = point(scar.x, scar.y),
           n = day - scar.d;
-        if (scar.p === 'spring') {
+        if (scar.p === 'meteor') {
+          circle(a, b, 16 * f, '#9c6744', 10 * f);
+          circle(a, b, 14 * f, '#403640', 8 * f);
+          circle(a + 2 * f, b - 2 * f, 7 * f, '#6a677a', 5 * f);
+          box(a, b - 5 * f, 5 * f, 2 * f, '#f9ca8a');
+        } else if (scar.p === 'ore' || scar.p === 'slide') {
+          for (let j = 0; j < 8; j++) {
+            const px = a + f * (sin(j * 3.45) * 10 + j),
+              py = b + f * cos(j * 6) * 6,
+              ore = scar.p === 'ore';
+            circle(px, py, 4 * f, ore ? '#484159' : '#805645', 3 * f);
+            box(px - 2 * f, py - 2 * f, 4 * f, 2 * f, ore ? '#ffc766' : '#ba9260');
+          }
+        } else if (scar.p === 'spring') {
           circle(a, b, 7 * f, '#257986', 4 * f);
           circle(a - 1, b - 1, 5 * f, '#5bd8d5', 3 * f);
         } else if (scar.p === 'volcano') {
@@ -466,7 +687,7 @@ const Atlas = (() => {
           line(a + 2 * f, b + 6 * f, a + 15 * f, b - 1 * f, '#634443', max(1, f * 2));
         } else {
           circle(a, b, 10 * f, '#663d3588', 5 * f);
-          if (n < 13) {
+          if (n < 13 && !scar.out) {
             circle(a, b - 2 * f, 4 * f, '#ee6022', 6 * f);
             circle(a, b - 3 * f, 2 * f, '#ffda73', (3 + sin(t * 8)) * f);
           }
@@ -525,7 +746,7 @@ const Atlas = (() => {
           i.id,
         );
       }
-      if (i.stage >= 3) {
+      if (i.stage >= 3 && !i.fx.fog && !i.fx.discord && !i.fx.slide) {
         let p = (t * 0.012 + i.id * 0.28) % 1,
           j = s.isles[(i.id + 2) % 5],
           x = i.x + (j.x - i.x) * p,
@@ -538,13 +759,6 @@ const Atlas = (() => {
           box(a - 7 * f, b - 4 * f, 14 * f, 4 * f, '#ae4936');
           box(a - 5 * f, b, 10 * f, 2 * f, '#844129');
           star(a, b - 8 * f, 4, '#ffec9c');
-        }
-        if (i.climate > 0.3) {
-          for (let n = 0; n < 48; n++) {
-            let a = anchorX + w * (q() * 1.66 - 0.83),
-              b = anchorY + h * (((q() * 1.5 + t * 0.87) % 1.5) - 0.95);
-            line(a, b, a - 3, b + 7, '#def7ff9c');
-          }
         }
       }
       if (!tool && z < 2.34) labels.push({ i, x: anchorX, y: anchorY + h * 0.78 });
@@ -569,6 +783,10 @@ const Atlas = (() => {
           line(x, y, x, y - 5 * v, '#42253d', max(1, v * 0.6));
           const shade = {
             moon: '#fff7bc',
+            ice: '#b3eeff',
+            growth: '#a1e565',
+            wind: '#d5ecf3',
+            life: '#ff84ac',
             rain: '#4dedff',
             stone: '#e7b5be',
             fire: '#fe6145',
@@ -593,6 +811,7 @@ const Atlas = (() => {
         }
       }
     }
+    for (const args of atmos) weather(...args, f, t, day, multi);
     // Soft coastal stripes and flocks. Night is gentle so work is always legible.
     let night = 0;
     if (window.slowWorld) night = 0.32 * (0.5 + 0.5 * cos((s.t / 86400) * PI * 2));
@@ -651,11 +870,23 @@ const Atlas = (() => {
         c.save();
         c.globalAlpha = min(1, (1.5 - age) * 1.5);
         let col =
-          effect.p === 'bolt'
-            ? '#fff6a0'
-            : effect.p === 'rain' || effect.p === 'spring'
-              ? '#83fff1'
-              : '#ffb257';
+          {
+            fire: '#ffb257',
+            water: '#78eaff',
+            rain: '#90e4ff',
+            ice: '#ffffff',
+            life: '#ffbace',
+            growth: '#a2ff90',
+            night: '#d3a7fa',
+            mercy: '#c4ffb9',
+            insight: '#edccfa',
+            wind: '#c3f7f7',
+          }[W.powers[effect.p]?.domain] || '#fff6a0';
+        if (effect.p === 'meteor' && age < 0.45) {
+          line(x + 160, y - 270, x, y, '#c0513f', 6);
+          line(x + 155, y - 270, x, y, '#ffcb55', 4);
+          circle(x, y, 10, '#fff0bc');
+        }
         if (effect.p === 'bolt' && age < 0.47) {
           let a = x,
             b = y;

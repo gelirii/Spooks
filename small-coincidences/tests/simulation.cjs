@@ -12,13 +12,18 @@ const perform = (s, p = 'bolt', hit = null, n = 0) => {
 };
 const get = (s, key, n = 0) => s.isles[n].customs.find((c) => c.key === key);
 function audit(s) {
-  assert(s.energy >= 0 && s.energy <= 100);
+  assert(!Object.hasOwn(s, 'energy'));
   const copy = JSON.stringify(s, (k, x) => {
     if (typeof x === 'number') assert(Number.isFinite(x), 'Number failed to serialise ' + k);
     return x;
   });
   assert.equal(JSON.parse(copy).serial, s.events.length + 1);
   for (let i of s.isles) {
+    for (const [key, condition] of Object.entries(i.fx)) {
+      assert(W.powers[key].days > 0);
+      assert.equal(s.events[condition.root - 1].isle, i.id);
+      assert(condition.until > W.dayOf(s));
+    }
     assert(Number.isInteger(i.pop) && i.pop >= 32);
     for (const a of W.animals) assert(i.animals[a] >= 0);
     for (const c of i.customs) {
@@ -105,14 +110,128 @@ function audit(s) {
     e = s.events[a.id - 1];
   assert.equal(e.x, point[0]);
   assert.equal(e.y, point[1]);
-  for (let j = 0; j < 7; j++) perform(s);
-  assert.equal(perform(s), null);
-  assert.equal(s.energy, 4);
-  go(s, 30);
-  assert(Math.abs(s.energy - 10.6) < 0.0001);
-  assert.equal(perform(s), null);
-  go(s, 7);
-  assert(perform(s));
+  const start = s.t;
+  for (let j = 0; j < 200; j++) assert(perform(s));
+  assert.equal(s.acts, 201);
+  assert.equal(s.t, start);
+  audit(s);
+}
+{
+  const keys = Object.keys(W.powers);
+  assert.equal(keys.length, 40);
+  for (const key of keys) {
+    const s = W.create(923),
+      p = W.powers[key],
+      t = s.t;
+    const { id, result } = perform(s, key);
+    const e = s.events[id - 1];
+    assert.equal(e.p, key);
+    assert(result.body.length > 10, key);
+    assert(s.isles[0].customs.length, key);
+    if (p.days) assert.equal(s.isles[0].fx[key].until, W.dayOf(s) + p.days, key);
+    assert(perform(s, key));
+    assert.equal(s.t, t);
+    audit(s);
+  }
+}
+{
+  const s = W.create(11);
+  perform(s, 'bolt');
+  const history = JSON.stringify(s.events);
+  s.energy = 0;
+  for (const i of s.isles) {
+    delete i.fx;
+    delete i.nextChange;
+  }
+  const saved = W.restore(JSON.parse(JSON.stringify(s)));
+  assert.equal(JSON.stringify(saved.events), history);
+  assert(perform(saved, 'wildfire'));
+  assert(perform(saved, 'wind'));
+  assert.equal(saved.acts, 3);
+  assert.equal(saved.t, s.t);
+  audit(saved);
+}
+{
+  const s = W.create(0),
+    i = s.isles[0];
+  perform(s, 'snow');
+  perform(s, 'frost');
+  const before = i.water;
+  perform(s, 'sunshine');
+  assert(!i.fx.snow && !i.fx.frost && i.water > before);
+  assert(get(s, 'chain-snow-sunshine'));
+  assert(!s.isles[1].fx.sunshine);
+  perform(s, 'drought');
+  const burn = perform(s, 'wildfire');
+  const damage = i.damage,
+    wood = i.wood;
+  go(s, 3);
+  assert(i.damage > damage && i.wood < wood);
+  perform(s, 'wind');
+  assert(get(s, 'chain-wildfire-wind'));
+  const rain = perform(s, 'rain');
+  assert(!i.fx.drought && !i.fx.wildfire);
+  const story = get(s, 'chain-wildfire-rain');
+  assert.deepEqual(s.events[story.root - 1].parents, [burn.id, rain.id]);
+  perform(s, 'rain');
+  perform(s, 'rain');
+  assert(i.fx.flood && get(s, 'chain-rain-rain'));
+  perform(s, 'wildfire');
+  assert(!i.fx.wildfire, 'wet ground prevents an active fire');
+  const soil = i.soil;
+  go(s, 45);
+  assert(!i.fx.flood && i.soil > soil);
+  audit(s);
+}
+{
+  const s = W.create(81),
+    i = s.isles[0];
+  perform(s, 'drought');
+  const bolt = perform(s, 'bolt');
+  assert(i.fx.wildfire && get(s, 'chain-drought-bolt'));
+  const breeze = perform(s, 'wind');
+  assert.deepEqual(s.events[get(s, 'chain-wildfire-wind').root - 1].parents, [bolt.id, breeze.id]);
+  perform(s, 'snow');
+  assert(!i.fx.wildfire && get(s, 'chain-wildfire-snow'));
+  perform(s, 'sickness');
+  perform(s, 'heal');
+  assert(!i.fx.sickness && i.health === 100);
+  assert(get(s, 'chain-sickness-heal'));
+  perform(s, 'salt');
+  perform(s, 'flood');
+  assert(!i.fx.salt && i.soil >= 0);
+  perform(s, 'blight');
+  perform(s, 'frost');
+  assert(!i.fx.blight && get(s, 'chain-blight-frost'));
+  const pop = W.population(s),
+    local = i.pop;
+  perform(s, 'wander');
+  assert.equal(W.population(s), pop);
+  assert(i.pop < local);
+  const b = JSON.parse(JSON.stringify(s));
+  go(s, 3600);
+  for (let j = 0; j < 3600; j++) go(b, 1);
+  assert.deepEqual(s, b);
+  assert.deepEqual(i.fx, {});
+  audit(s);
+}
+{
+  const [up, control, down] = ['fertility', null, 'barren'].map((p) => {
+    const s = W.create(321);
+    if (p) perform(s, p);
+    go(s, 1800);
+    assert.deepEqual(s.isles[0].fx, {});
+    audit(s);
+    return s.isles[0];
+  });
+  assert(up.pop > control.pop && control.pop > down.pop);
+  const herd = (i) => Object.values(i.animals).reduce((a, b) => a + b, 0);
+  assert(herd(up) > herd(down));
+  const s = W.create(7);
+  perform(s, 'barren');
+  perform(s, 'fertility');
+  assert(!s.isles[0].fx.barren && get(s, 'chain-barren-fertility'));
+  audit(s);
 }
 {
   const s = W.create(51);
@@ -127,15 +246,15 @@ function audit(s) {
   const s = W.create(31);
   for (const i of s.isles) {
     while (i.animals.fox) {
-      if (s.energy < 12) go(s, 60);
       perform(s, 'bolt', 'fox', i.id);
     }
   }
   for (let n = 0; n < 240; n++) {
-    if (s.energy < 28) go(s, 130);
     perform(s, 'volcano');
   }
   assert.equal(s.isles[0].pop, 32);
+  perform(s, 'herds');
+  perform(s, 'fertility');
   go(s, 36000);
   assert(
     s.isles.every((i) => i.animals.fox === 0),
@@ -164,9 +283,10 @@ for (let k = 0; k < count; k++) {
   let s = W.create(k * 319 + 19);
   if (k % 2) {
     for (let j = 0; j < 90; j++) {
-      let p = Object.keys(W.powers)[(j + k) % 12],
-        isle = j % 5;
-      perform(s, p, [null, 'fox', 'deer', 'hare', 'human'][(j + k) % 5], isle);
+      const keys = Object.keys(W.powers),
+        p = keys[(j + k) % keys.length],
+        isle = (j + Math.floor(j / keys.length)) % s.isles.length;
+      perform(s, p, [null, 'fox', 'deer', 'hare', 'human'][(Math.floor(j / 5) + k) % 5], isle);
       go(s, 137);
     }
   }

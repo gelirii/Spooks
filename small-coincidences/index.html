@@ -11,12 +11,13 @@
     <meta name="theme-color" content="#141935" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <link rel="icon" href="eye.svg" />
-    <link rel="stylesheet" href="game.css" />
-    <script defer src="world.js"></script>
-    <script defer src="faith.js"></script>
+    <link rel="stylesheet" href="game.css?v=2" />
+    <script defer src="powers.js?v=2"></script>
+    <script defer src="world.js?v=2"></script>
+    <script defer src="faith.js?v=2"></script>
     <script defer src="art.js"></script>
-    <script defer src="atlas.js"></script>
-    <script defer src="game.js"></script>
+    <script defer src="atlas.js?v=2"></script>
+    <script defer src="game.js?v=2"></script>
   </head>
   <body>
     <main id="title">
@@ -71,10 +72,7 @@
         </div>
         <div class="below">
           <button data-do="isle" id="isle"></button>
-          <button data-do="energy" class="energy">
-            <i data-icon="spark"></i><span id="value"></span
-            ><span class="meter"><span id="fill"></span></span>
-          </button>
+          <button data-do="conditions" id="conditions" aria-label="Island conditions"></button>
         </div>
       </header>
       <div id="tools">
@@ -83,10 +81,14 @@
         <button data-do="out" data-icon="minus" aria-label="Zoom out"></button>
       </div>
       <div id="bottom">
-        <button data-do="news" id="ticker"></button>
+        <div id="feed">
+          <button data-do="again" id="again" data-icon="repeat" hidden>Repeat</button
+          ><button data-do="news" id="ticker"></button>
+        </div>
         <div class="bar" id="dock">
           <button data-do="powers" data-arg="0" data-icon="weather">Weather</button>
-          <button data-do="powers" data-arg="1" data-icon="rock">Geology</button>
+          <button data-do="powers" data-arg="1" data-icon="rock">Earth</button>
+          <button data-do="powers" data-arg="4" data-icon="life">Life</button>
           <button data-do="powers" data-arg="2" data-icon="mind">Mind</button>
           <button data-do="powers" data-arg="3" data-icon="luck">Fortune</button>
           <button data-do="beliefs" data-icon="book">Beliefs</button>
