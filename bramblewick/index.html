@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#304529">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Bramblewick · A woodland city builder</title>
+<link rel="icon" href="art/shed.webp">
+<link rel="preload" href="art/meadow.webp" as="image">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg"><defs>
+ <symbol id="gear" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M9.7 1h4.6l.7 3.2 1.8.8 2.7-1.8 3.1 3.2-1.7 2.7.7 1.6 2.4.6v3.8l-2.9.6-.9 1.6 1.2 2.5-3 2.6-2.8-1.6-1.7.5-.6 2.4H9.5l-.7-2.9-1.6-.6-2.7 1.4-2.8-3 1.6-2.5-.6-1.6-2.6-.7V10l2.8-.7.7-1.7L2.2 5l3.1-2.7L8 4l1.3-.5zM12 7a5 5 0 1 0 .01 10A5 5 0 0 0 12 7Z"/></symbol>
+ <symbol id="musicOff" viewBox="0 0 24 24"><path d="M2 9h5l6-5v16l-6-5H2z"/><path d="m17 9 6 6m0-6-6 6" stroke="currentColor" stroke-width="2.2"/></symbol>
+ <symbol id="musicOn" viewBox="0 0 24 24"><path d="M1 9h5l6-5v16l-6-5H1z"/><path d="M16 8q4 4 0 8M19 5q7 7 0 14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></symbol>
+ <symbol id="people" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><circle cx="17.5" cy="8" r="3"/><path d="M1 19v-2a8 6 0 0 1 16 0v2zm15-6q7-2 7 5h-4q-.4-3-3-5"/></symbol>
+ <symbol id="fit" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M3 8V3h5m8 0h5v5m0 8v5h-5m-8 0H3v-5"/><circle cx="12" cy="12" r="4.5"/></g></symbol>
+ <symbol id="eye" viewBox="0 0 24 24"><path d="M1 12q11-16 22 0-11 16-22 0z" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="12" cy="12" r="4"/></symbol>
+ <symbol id="speed" viewBox="0 0 24 24"><path d="M1 4v16l11-8zm11 0v16l11-8z"/></symbol>
+ <symbol id="off" viewBox="0 0 24 24"><path d="M3 3l18 18M3 21 21 3" stroke="currentColor" stroke-width="3"/></symbol>
+ <symbol id="plus" viewBox="0 0 24 24"><path d="M3 12h18M12 3v18" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></symbol>
+ <symbol id="minus" viewBox="0 0 24 24"><path d="M3 12h18" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></symbol>
+ <symbol id="crest" viewBox="0 0 64 78">
+ <defs><linearGradient id="brass" x2="1" y2="1"><stop stop-color="#ae6726"/><stop offset=".32" stop-color="#ffefa1"/><stop offset=".66" stop-color="#e8af4f"/><stop offset="1" stop-color="#8f4818"/></linearGradient><linearGradient id="pine" x2="1" y2=".8"><stop stop-color="#63823b"/><stop offset=".5" stop-color="#365b33"/><stop offset="1" stop-color="#183b24"/></linearGradient></defs>
+ <path fill="url(#brass)" stroke="#40240d" stroke-width="2" d="M3 4h58l-2 44Q57 64 32 76 7 64 5 48Z"/>
+ <path fill="url(#pine)" stroke="#573713" stroke-width="1" d="M7 8h50l-2 38Q54 61 32 71 10 60 9 46Z"/>
+ <path fill="#172c1929" d="M32 70V8h24l-1 38Q54 61 32 70"/>
+ <path fill="none" stroke="#ecc462" d="M10 11h44l-2 35Q51 58 32 67 13 58 12 46Z"/>
+ <g fill="url(#brass)" stroke="#442a1280" stroke-width=".7"><path d="M30 51q-5-1-7-5t-8-7q4-3 10 1l-7-10q6 0 10 5l-4-12 5 4 3-12 4 12 5-4-5 13q4-6 11-6l-7 10q5-4 10-1-5 3-8 8l-8 4 1 6h-6Z"/><circle cx="32" cy="61" r="1.6"/></g>
+ <path d="M32 51V28m0 18-8-5m8 1 6-7m-6 3-5-5m5 14 9-6" stroke="#704f26" stroke-width="1" fill="none"/>
+ <rect x="1" y="2" width="62" height="5" rx="2" fill="url(#brass)" stroke="#744315"/>
+ </symbol>
+</defs></svg>
+<main>
+ <canvas id="world" aria-label="Bramblewick. Tap trees, rocks and berry bushes to gather. Drag to explore, pinch or scroll to zoom."></canvas>
+ <div class="shade"></div>
+ <div id="hud">
+  <header>
+   <button class="frame brand" id="village" aria-label="Village information and progress">
+    <svg class="emblem"><use href="#crest"/></svg>
+    <span><b id="city">Bramblewick</b><small><span id="level">Woodland camp</span><i></i><svg><use href="#people"/></svg><span id="pop">1</span></small></span>
+   </button>
+   <div class="frame supply" id="supply"></div>
+   <div class="prefs">
+    <button class="frame round" id="audio" aria-label="Turn sound effects on"><svg><use href="#musicOff"/></svg></button>
+    <button class="frame round" id="settings" aria-label="Settings"><svg><use href="#gear"/></svg></button>
+   </div>
+  </header>
+  <div id="notice" role="status"></div>
+  <div id="tools">
+   <button id="view" class="round frame" aria-label="Watch the village without controls" title="Watch the village"><svg><use href="#eye"/></svg></button>
+   <div class="zoom frame">
+    <button id="in" aria-label="Zoom in" title="Zoom in"><svg><use href="#plus"/></svg></button>
+    <button id="home" aria-label="Centre on village" title="Follow the village"><svg><use href="#fit"/></svg></button>
+    <button id="out" aria-label="Zoom out" title="Zoom out"><svg><use href="#minus"/></svg></button>
+   </div>
+   <button class="frame" id="speedUp" aria-label="Game speed"><svg><use href="#speed"/></svg><span>1×</span></button>
+  </div>
+  <nav>
+   <button id="openPlan" aria-label="Building plans"><span class="medal frame"><img src="art/hammer.webp" alt=""></span><b>Build</b></button>
+   <button id="journal" aria-label="Village story"><span class="medal frame"><img src="art/book.webp" alt=""></span><b>Journal</b></button>
+  </nav>
+  <div id="bottom">
+   <div id="hint"><span></span>Tap trees, rocks and berry bushes to gather<span></span></div>
+   <div id="task" class="paper">
+    <button id="blueprint" aria-label="Choose the next project"><img id="thumb" src="art/lumber.webp" alt=""></button>
+    <button id="details" aria-label="View available plans">
+     <small id="overline">Next building</small>
+     <strong id="project">Timber yard</strong>
+     <span id="costs"></span>
+    </button>
+    <button id="mainAction" class="green" aria-label="Gather timber"><img id="actionPic" src="art/wood.webp" alt=""><span id="verb">Gather</span><span id="prog"></span></button>
+   </div>
+  </div>
+ </div>
+ <button id="back" class="frame round" aria-label="Show game controls" hidden><svg><use href="#eye"/></svg></button>
+ <div id="placement" class="paper" hidden><strong id="placeText"></strong><button class="plain" id="cancelPlace">Cancel</button></div>
+ <dialog id="popup" class="paper"><div class="popupTitle"><h1 id="modalTitle"></h1><button id="close" class="round frame" aria-label="Close"><svg><use href="#off"/></svg></button></div><div id="content"></div></dialog>
+ <div id="loading"><img src="art/shed.webp" alt=""><span>Bramblewick</span><small>Waking the woodcutter…</small></div>
+</main>
+<script src="game.js"></script><script src="scene.js"></script><script src="ground.js"></script><script src="world.js"></script><script src="life.js"></script><script src="draw.js"></script><script src="ui.js"></script>
+</body>
+</html>
+
